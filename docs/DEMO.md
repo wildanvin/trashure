@@ -1,44 +1,45 @@
 # Hackathon Demo
 
-Target duration: 4 minutes 30 seconds.
-Maximum: 5 minutes.
+Aim for 3 minutes 40 seconds. The upload must be 2–4
+minutes and at least 720p. [ETHGlobal submission guide](https://ethglobal.com/events/agenticmarkets/info/details)
 
 ## Storyboard
 
-0:00-0:25
+0:00-0:15
 Show an unwanted physical object. Introduce the problem
 and slogan.
 
-0:25-1:05
+0:15-0:55
 Open Trashure on phone without signup.
 Photograph object, add description/lore, set instructions
 and publish.
 
-1:05-1:55
+0:55-1:30
 Use a separate buyer session.
 Describe a desk project with HBAR budget.
 Show AI finding creative uses for real listed resources.
 
-1:55-2:40
-Show independent agent negotiation and funded request
-for missing components.
+1:30-2:00
+Connect the buyer wallet and authorize the spending limit.
+Show the agent reserving HBAR for a missing component.
 
-2:40-3:35
-Authorize wallet limits. Show genuine autonomous funded
-order, spending guardrail and HashScan verification.
+2:00-2:55
+Show independent agent negotiation, the funded request
+converting to an order, a rejected spend and HashScan.
 
-3:35-4:10
-Show buyer collection confirmation and seller payment
-if implemented. Explain physical fulfillment limitations.
+2:55-3:25
+Show buyer collection confirmation and the seller claiming
+payment. Explain physical fulfillment limitations.
 
-4:10-4:35
+3:25-3:40
 Explain circular economy, intelligent resource discovery
 and autonomous capital allocation on Hedera.
 
 ## Recording
 
 Record backup clips throughout development.
-Use phone screen recorder and Do Not Disturb.
+Mirror the phone and record the submission on the desktop.
+Enable Do Not Disturb on the phone for the recording.
 Prepare separate buyer/seller sessions and testnet wallets.
 Rehearse; record voiceover separately if useful.
 Label seeded data and staged physical handoff.
@@ -50,6 +51,6 @@ If mobile signing fails, honestly show desktop evidence.
 Public GitHub repo.
 README explains setup, architecture and AI decisions.
 Actual testnet transaction link.
-Video under five minutes.
-Confirm eligibility, deadline and submission receipt.
+Video within the two-to-four-minute upload window.
+Confirm the deadline and submission receipt.
 Protect video time to avoid losing the hackathon stake.

@@ -11,3 +11,7 @@ coverage/
 *.keystore
 *.log
 .DS_Store
+.eslintcache
+.idea/
+.vscode/
+dist/

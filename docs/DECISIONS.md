@@ -20,16 +20,19 @@
 - Collections and HCS deferred.
 - Development proceeds one milestone at a time.
 - Protect video and submission time.
+- One unit per funded request and one order per request in the MVP.
+- Test the mobile wallet on the Vercel HTTPS deployment.
+- Defer Hedera prize eligibility confirmation while building the MVP.
 
 ## Proposed implementation details
 
 Supabase anonymous sessions, shared limited executor,
-one request per order, pull payments, bounded negotiation
+pull payments, bounded negotiation
 rounds and a feature freeze at 75% of elapsed event time.
 
 ## Outstanding validation
 
-Sponsor eligibility and event deadline.
+Event deadline and kickoff in the Hacker Dashboard.
 Nous model capabilities and API endpoint.
 Actual HBAR units on testnet.
 Mobile external wallet signing.

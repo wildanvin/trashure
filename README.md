@@ -13,10 +13,9 @@ operations on Hedera.
 
 ## Status
 
-Documentation starter. Application implementation has
-not started. A separate Scaffold HBAR playground has
-successfully deployed contracts and executed transactions
-on public Hedera testnet.
+Phase 1 foundation with Scaffold HBAR and a wallet
+connection check. A separate playground has deployed
+contracts and executed transactions on Hedera testnet.
 
 ## Development
 
@@ -24,6 +23,35 @@ Use Node 22, npm workspaces, Scaffold HBAR, Next.js,
 Hardhat, Supabase, Nous Research and Vercel.
 
 Read AGENTS.md and docs/ before implementing.
+
+```sh
+nvm use
+npm ci
+npm run next:dev
+```
+
+Open `http://localhost:3000` for the Hedera testnet
+preview. Open **Test wallet connection** to connect and
+sign a message without spending HBAR. The HTTPS preview
+can open directly in MetaMask or Coinbase Wallet from a
+regular mobile browser. Set
+`NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID` in
+`packages/nextjs/.env.local` to enable WalletConnect.
+
+For local scaffold contracts, run `npm run hardhat:chain`
+and `npm run hardhat:deploy -- --network localhost`.
+Start `NEXT_PUBLIC_TRASHURE_LOCAL_CHAIN=1 npm run next:dev`
+to use the local chain and the `/debug` page.
+
+For Vercel, use the Next.js preset, `packages/nextjs` as
+the Root Directory and Node.js 22.x. Allow access to
+workspace files outside the Root Directory and set
+`NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID` for the phone test.
+
+To check Nous model access and typed tool calling, set
+`NOUS_API_KEY` and `AI_MODEL` in an ignored `.env.local`
+at the repo root, then run `node --env-file=.env.local
+scripts/check-nous.mjs`.
 
 ## Documentation
 
@@ -50,5 +78,4 @@ Read AGENTS.md and docs/ before implementing.
 - https://supabase.com/docs
 - https://vercel.com/docs
 
-Custom DeFi protocol eligibility must be confirmed with
-the hackathon organizers. Testnet only.
+Hedera testnet only.

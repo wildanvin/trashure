@@ -78,7 +78,7 @@ properties. Structural safety requires human verification.
 
 Core MVP feature. Buyer Agent reserves HBAR for a missing
 resource and publishes functional requirements, maximum
-price, quantity, area and expiration.
+price, area and expiration. Each request covers one unit.
 
 Seller Agents discover requests and respond with compatible
 inventory. One request converts to one order for MVP.
@@ -104,7 +104,7 @@ Free items can be reserved off-chain.
 - Unauthorized spending rejected by contract.
 - Buyer confirmation and seller payment demonstrated.
 - Actual transaction verifiable on HashScan.
-- Public GitHub repository and video under five minutes.
+- Public GitHub repository and a two-to-four-minute submission video.
 
 ## Deferred
 
