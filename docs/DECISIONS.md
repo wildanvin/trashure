@@ -34,7 +34,5 @@ rounds and a feature freeze at 75% of elapsed event time.
 
 Event deadline and kickoff in the Hacker Dashboard.
 Nous model capabilities and API endpoint.
-Actual HBAR units on testnet.
 Mobile external wallet signing.
 Anonymous session isolation and durable serverless jobs.
-Contract expiry/refund and authorization semantics.

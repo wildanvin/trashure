@@ -13,9 +13,9 @@ operations on Hedera.
 
 ## Status
 
-Phase 1 foundation with Scaffold HBAR and a wallet
-connection check. A separate playground has deployed
-contracts and executed transactions on Hedera testnet.
+Phase 2 financial proof of concept verified on Hedera
+Testnet. The Hardhat smoke test covers the vault, funded
+requests, escrow, collection, seller claims and refunds.
 
 ## Development
 

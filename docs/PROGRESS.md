@@ -15,13 +15,20 @@
 - Private job queue and lease recovery verified in hosted PostgreSQL (2026-12-03).
 - Hosted anonymous sign-ins, session refresh and identity isolation verified (2026-12-03).
 - Live Nous inference and typed tool calling verified (2026-12-03).
+- Persistent Vercel project created and linked from the repository root.
+- Stable public Vercel deployment verified on Hedera testnet.
+- Native HBAR units verified with a live Hedera Testnet deposit and withdrawal (2026-12-03).
+- Project vault and delegated spending limits implemented and verified locally.
+- Funded request creation, cancellation and expiry implemented and verified locally.
+- Funded request to escrow conversion implemented and verified locally.
+- Buyer collection confirmation, expired-order refunds and seller claims implemented and verified locally.
+- Funded-request, escrow, collection, payout and refund flow verified on Hedera Testnet (2026-12-03).
 
 ## Next
 
-- [ ] Link a persistent Vercel project and configure WalletConnect for the external wallet return flow.
+- [ ] Request a MetaMask domain review and verify that the public Vercel URL is cleared before resuming wallet tests there.
+- [ ] Configure WalletConnect and verify the external wallet return flow on the stable Vercel deployment.
 - [ ] Verify the Supabase webhook and cron recovery through the persistent Vercel endpoint.
-- [ ] Validate native HBAR amount units.
-- [ ] Build financial protocol proof of concept.
 - [ ] Implement Sell/Get and personal agents.
 - [ ] Complete integrated demo.
 - [ ] Freeze features, record video and submit.
@@ -79,7 +86,53 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
 - Selected `Hermes-4.3-36B` as the first Nous model to test. The local `.env.local` was initially created with the model ID and an empty key field. [Nous model card](https://huggingface.co/NousResearch/Hermes-4.3-36B)
 - After the owner saved the Auth setting, two real Trashure sessions signed in anonymously and each received one Buyer Agent and one Seller Agent. The Auth API refreshed a session without changing its identity. The Data API denied guest access and returned no other identity's agent rows. Removed both test identities after verification.
 - With the owner's Nous key, `node --env-file=.env.local scripts/check-nous.mjs` found 413 catalog entries. `Hermes-4.3-36B` was absent and the direct request returned HTTP 404. A live test against catalog-listed `deepseek/deepseek-v4-flash` through the same Nous endpoint returned the expected structured `report_ready` function call and validated its arguments. Updated only `AI_MODEL` in the ignored `.env.local` to the verified model.
+- Created the persistent `trashure` Vercel project in the owner's signed-in scope. Set the Next.js preset, `packages/nextjs` as the Root Directory, Node.js 22.x, and access to files outside the Root Directory for the npm workspace. Verified the local `.vercel/project.json` link and the ignored `.env.local` configuration.
+- The first Vercel build failed to resolve `ws` from the wallet stack's hoisted `isows` package. Added the existing `ws@8.18.3` version to the root runtime dependencies and updated the npm lockfile. A clean `npm ci` from the staged frontend workspace resolved the peer, and `npm run hardhat:check-types` passed. The next Vercel preview built successfully and redirected unauthenticated visitors. Published the same testnet frontend to the public domain with `vercel deploy --prod --yes --json` from a staged copy without local credentials. Verified HTTP 200 on the landing page and HTTP 400 for a mainnet account lookup. [Trashure on Vercel](https://trashure-nine.vercel.app)
 - The demo plan now targets 3:40, places wallet authorization before funding, and covers collection and payment. Hedera prize eligibility confirmation is deferred.
+
+### Public wallet test blocker
+
+- MetaMask flagged `trashure-nine.vercel.app` before connection and warned again on the wallet-check signature. The landing page returned HTTP 200. MetaMask's URL scan returned `recommendedAction: BLOCK` for the hostname without a reason.
+- Reviewed `packages/nextjs/app/wallet-check.tsx`. Its signature button requests a plain-text challenge containing the origin, testnet chain and fresh nonce. It verifies the signature locally and sends no transaction or token approval. The domain classification remains unresolved. Pause public wallet testing on this URL pending MetaMask review. [MetaMask domain review guidance](https://support.metamask.com/stay-safe/safety-in-web3/deceptive-site-ahead-when-trying-to-connect-to-a-site/)
+- The **Open in MetaMask** fallback uses MetaMask's documented in-app browser link when the browser has no injected wallet and WalletConnect is unconfigured. The screenshots showed the domain alert on the desktop extension path. The scan returned a domain classification independently of either connection path. WalletConnect's return flow is still pending. [MetaMask deeplinks](https://docs.metamask.com/metamask-connect/evm/guides/metamask-exclusive/use-deeplinks/) · [WalletConnect mobile linking](https://docs.walletconnect.com/wallets/flutter/mobile-linking)
+
+## Phase 2 HBAR units probe — 2026-12-03
+
+- Deployed `HbarUnitsProbe` to Hedera Testnet (296), contract `0.0.11719615`. The probe allows only its deployer to deposit and withdraw and does not integrate with the app. [Deploy receipt](https://hashscan.io/testnet/transaction/0xc86ddb44350927e2fc77eea12604bab90b92786fca323cfefcbb669445762b5d)
+- Deposited 0.01234567 HBAR. The successful receipt recorded Solidity `msg.value` and contract balance as `1234567`. The mirror account balance was `1234567` tinybar. The relay reported `12345670000000000` for transaction `value` and for `eth_getBalance`. [Deposit receipt](https://hashscan.io/testnet/transaction/0x247a26d82ff7a8d1a408b248274171fa25e6cdfe61ec7bc91d921df87ed2e2f8)
+- The successful withdrawal returned `1234567` tinybar to the deployer. The mirror transfer entry for the deployer showed a net debit of `3755665` tinybar because it also paid the `4990232` tinybar withdrawal fee. The Solidity, RPC and mirror contract balances all returned to zero. The deployer paid `43303546` tinybar in total transaction fees across all three receipts. [Withdrawal receipt](https://hashscan.io/testnet/transaction/0x911d85465a06ced58abb262159e84f30587397b15cf4681e9b475532720ce935)
+- `npm run hardhat:test` passed all 11 tests. The two new tests cover local balance and full return of principal, empty amounts and unauthorized callers. `npm run hardhat:check-types` and `npm run hardhat:lint -- --max-warnings=0` passed. The probe runner also passed separately on local Hardhat (31337), where Solidity reported the same 18-decimal value as JSON-RPC. Both runner commands are in `docs/HEDERA.md`.
+
+## Phase 2 vault and spending limits
+
+- Added `TrashureProtocol.sol` with owner-scoped project IDs, deposits and withdrawals in tinybar, and one revocable, expiring executor authorization per project. The contract checks available funds and both spending caps before moving a commitment into reserve. Replacing an authorization preserves reserved funds and cannot lower the total cap below them.
+- Reservation tests use a local-only harness. The vault has no public reservation entry point until funded requests are implemented. The vault milestone was verified locally. The earlier HBAR probe is the live testnet evidence for the amount conversion.
+- `npm run hardhat:compile`, `npm run hardhat:check-types`, `npm run hardhat:lint -- --max-warnings=0` and `npm run hardhat:test` passed. The suite ran 19 tests, including the exact authorization expiry, competing commitments in the same block, project and executor isolation, and withdrawal rollback and reentrancy. Isolated Hardhat checks exercised the native-unit path with chain ID 296 and deployment rejection with chain ID 295. Neither check broadcast to a public network.
+
+## Phase 2 funded requests
+
+- Added `createRequest`, `cancelRequest` and `expireRequest` to `TrashureProtocol.sol`. Every request reserves its maximum amount in tinybar for one item. IDs are derived from a project ID and request salt and are single-use. Request records carry a deadline and terms hash.
+- The owner or current unexpired executor can cancel before the request deadline. The owner retains that right after executor revocation or expiry. At the exact request deadline, expiry becomes permissionless and releases the original reserve in full. Terminal states prevent a second release.
+- Replaced the reservation harness with tests of the public request functions. `npm run hardhat:compile`, `npm run hardhat:check-types`, `npm run hardhat:lint -- --max-warnings=0` and `npm run hardhat:test` passed. The suite ran 24 tests, including project isolation, duplicate creation, competing reservations, canceled or expired requests, and the exact deadline. Verification ran locally on Hardhat.
+
+## Phase 2 escrow conversion
+
+- Added `convertRequestToOrder`. The active executor converts an active request into one order at or below the reserved amount. Conversion records the seller, offer terms hash and collection deadline, moves the agreed amount into escrow and releases the remainder to the buyer's available balance. Order IDs are scoped to the project. Revocation preserves the order and a replacement cap includes its escrow.
+- The conversion uses both the request and executor deadlines. The separate order collection deadline can extend beyond either. The contract rechecks the per-commit cap and cumulative cap without counting the replaced reservation twice. The vault stays on the local development path until collection confirmation, expired-order refunds and seller claims are ready for the testnet run.
+- `npm run hardhat:compile`, `npm run hardhat:check-types`, `npm run hardhat:lint -- --max-warnings=0` and `npm run hardhat:test` passed. All 30 tests ran locally on Hardhat. The new cases covered discounted and full-price conversion, escrow isolation, exact deadlines, changed authorization and duplicate conversion or order IDs.
+
+## Phase 2 collection, refunds and claims
+
+- Added `confirmCollection`, `refundExpiredOrder` and `claimPayment`. Only the buyer can confirm before the order deadline. Confirmation credits the seller, and the seller claims to the recorded payout address. Anyone can invoke a refund at or after the deadline, returning the escrow to the buyer's available vault balance. A terminal order cannot be confirmed or refunded again.
+- The executor address must differ from the project owner. Settled spending continues to count toward the cumulative cap after the seller claims and after reauthorization. Refunded escrow releases budget capacity. Claim balances stay available after a failed payout, and the withdrawal and claim paths share a reentrancy guard.
+- `npm run hardhat:compile`, `npm run hardhat:check-types`, `npm run hardhat:lint -- --max-warnings=0` and `npm run hardhat:test` passed. The 36 local tests cover authorization, the exact order deadline, duplicate settlement and refunds, seller balance isolation, and payout failure and retry. A separate isolated Hardhat run using chain ID 296 exercised the native tinybar path. It paid a 750,000-tinybar seller claim, refunded 500,000 tinybar at the deadline and reconciled the vault to zero after the buyer withdrew the remaining balance.
+
+## Phase 2 live protocol verification — 2026-12-03
+
+- Ran `scripts/checkTrashureProtocol.ts` against Hedera Testnet chain 296 with distinct buyer, executor and seller accounts. Deployed vault `0.0.11720067`, created a project and deposited 0.03 HBAR. The executor's request for 1,000,001 tinybar exceeded the 1,000,000-tinybar per-commitment cap. The mined transaction reverted with `PerCommitCapExceeded` and left the buyer's available balance intact. [Vault](https://hashscan.io/testnet/contract/0.0.11720067) · [Rejected spend](https://hashscan.io/testnet/transaction/0xd145fcba7b7a54d22a1e24aedb41a0e3c2d0494e513e8758b3ad37e8df27d223)
+- Converted a 1,000,000-tinybar request into 750,000 tinybar of escrow and released 250,000 tinybar. The buyer confirmed collection and the seller claimed 750,000 tinybar. The mirror transfer confirmed the full principal and separately recorded a 5,444,534-tinybar transaction fee for the claim. [Conversion](https://hashscan.io/testnet/transaction/0x4c3378cfae893a7cc8784754bdcd58001a283aa3099da61a9a5518b854ecd103) · [Collection](https://hashscan.io/testnet/transaction/0x3060508a31189cf507ac8e5ce532f0826935ccc398f015f55ccea1128022cbfd) · [Seller claim](https://hashscan.io/testnet/transaction/0x5ee04354cc0f7d97bcc6caa980d74e6f888fa0806a291b42e2bd2d0c2b5315db)
+- Converted a second request, revoked the executor and waited for the real collection deadline. The former executor invoked the permissionless refund and returned 500,000 tinybar to the buyer's available balance. The buyer withdrew 2,250,000 tinybar and both the JSON-RPC relay and mirror node reported a zero vault balance. [Refund](https://hashscan.io/testnet/transaction/0x0c16227b12841395ef1de1e19f85289777cb6d62e5930cad3b8b4ef621d7f7cf) · [Buyer withdrawal](https://hashscan.io/testnet/transaction/0x5053744d1da331a8cfa26ffe5fff640aaa12e70eeb8859442eedd750da486d4b)
+- A relay funding transfer to a fresh alias and an escrow conversion both reported `INSUFFICIENT_GAS`. Funded the role accounts using native Hedera transfers, switched successful protocol calls to estimated gas with a margin, and resumed on the original vault after verifying its funded request and rejection. `npm run hardhat:check-types`, `npm run hardhat:lint -- --max-warnings=0` and `git diff --check` passed. The live run used scripted Testnet signers. The mobile wallet and marketplace integration remain separate milestones.
 
 Record exact commands, test results, blockers and next
 actions here after each milestone.
