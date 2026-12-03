@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .vercel/
+supabase/.temp/
 coverage/
 .env
 .env.*

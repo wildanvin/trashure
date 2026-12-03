@@ -21,8 +21,16 @@ async function request(path, body) {
 
 try {
   const catalog = await request("models");
-  if (!Array.isArray(catalog.data) || !catalog.data.some(entry => entry.id === model)) {
-    throw new Error("AI_MODEL was not listed in the Nous model catalog.");
+  if (!Array.isArray(catalog.data)) {
+    throw new Error("Nous returned an unexpected model catalog response.");
+  }
+  if (!catalog.data.some(entry => entry.id === model)) {
+    const hermesModels = catalog.data
+      .map(entry => entry.id)
+      .filter(id => typeof id === "string" && /^[A-Za-z0-9_./:-]{1,100}$/.test(id) && /hermes/i.test(id))
+      .slice(0, 12);
+    const available = hermesModels.length ? ` Available Hermes models: ${hermesModels.join(", ")}.` : "";
+    console.warn(`AI_MODEL was not listed among ${catalog.data.length} catalog entries.${available} Trying it directly.`);
   }
 
   const name = "report_ready";
@@ -58,7 +66,7 @@ try {
     throw new Error("The model returned invalid tool arguments.");
   }
 
-  console.log("Nous model discovery and typed tool calling passed.");
+  console.log("Nous returned the expected typed tool call.");
 } catch (error) {
   console.error(error instanceof SyntaxError ? "Nous returned invalid JSON." : error.message);
   process.exitCode = 1;

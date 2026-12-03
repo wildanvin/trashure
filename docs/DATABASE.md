@@ -25,7 +25,9 @@ reservations: at most one active reservation per item.
 transactions: unique action key, hash, nonce, receipt, status.
 agent_events: decision summary, policy outcome, transaction.
 approvals: explicit human authorization requests.
-jobs: unique key, payload, status, attempts, lease, expiry.
+jobs: private service queue with a unique key, payload,
+attempts, availability, lease token and expiry. States
+are queued, running, succeeded and dead.
 wallet_challenges: unique nonce, wallet, identity, expiry.
 
 No Collections table in MVP.

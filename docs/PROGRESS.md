@@ -11,14 +11,15 @@
 - Initial documentation handoff.
 - Documentation review and Phase 1 initialization plan (2026-12-02).
 - Phase 1 scaffold import, local chain verification, hosted identity migration and temporary HTTPS deployment (2026-12-03).
+- Real-phone wallet check confirmed by the project owner (2026-12-03).
+- Private job queue and lease recovery verified in hosted PostgreSQL (2026-12-03).
+- Hosted anonymous sign-ins, session refresh and identity isolation verified (2026-12-03).
+- Live Nous inference and typed tool calling verified (2026-12-03).
 
 ## Next
 
-- [ ] Validate Nous API and available models.
-- [ ] Enable hosted Supabase anonymous sign-ins and verify two real sessions and session refresh.
-- [ ] Run the phone wallet check on the Vercel HTTPS URL.
 - [ ] Link a persistent Vercel project and configure WalletConnect for the external wallet return flow.
-- [ ] Verify durable job recovery once the hosted endpoint and scheduler are available.
+- [ ] Verify the Supabase webhook and cron recovery through the persistent Vercel endpoint.
 - [ ] Validate native HBAR amount units.
 - [ ] Build financial protocol proof of concept.
 - [ ] Implement Sell/Get and personal agents.
@@ -71,7 +72,13 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
 - The local Nous check is available with `node --env-file=.env.local scripts/check-nous.mjs`. A local response fixture passed. Live model and tool-call verification requires `NOUS_API_KEY` and `AI_MODEL`.
 - `vercel deploy --temporary --yes` built the isolated frontend and returned an HTTPS URL. Verified HTTP 200 for the landing page and HTTP 400 for a mainnet account lookup. Vercel lists this URL as expiring December 3 at 10:16 a.m. Guayaquil time. The owner can test a signature in the MetaMask in-app browser. The external WalletConnect return flow needs the project ID on the persistent deployment. [Temporary deployment](https://spry-plateau-ahhnjo9.tmp.now/)
 - The first phone test in Chrome showed an empty wallet picker even with wallet apps installed. Desktop wallet connection worked for the owner. The HTTPS test now offers links into MetaMask and Coinbase Wallet when it finds no injected wallet and WalletConnect is unconfigured. Injected providers can connect directly, including providers that lack wallet discovery metadata. [MetaMask deeplinks](https://docs.metamask.com/metamask-connect/evm/guides/metamask-exclusive/use-deeplinks/) · [Coinbase Wallet deeplinks](https://main.d39g7xymw2r1c0.amplifyapp.com/wallet-sdk/docs/deep-link)
-- Redeployed the mobile wallet fix with `vercel deploy --temporary --yes` and verified the links at 390 CSS pixels and connection plus signature verification using simulated MetaMask and Coinbase Wallet providers. `npm run next:check-types` and the Vercel production build passed. The physical phone retest is pending. The URL expires December 3 at 10:55 a.m. Guayaquil time. [Updated temporary deployment](https://turbo-eclipse-m5uiyrn.tmp.now/)
+- Redeployed the mobile wallet fix with `vercel deploy --temporary --yes` and verified the links at 390 CSS pixels and connection plus signature verification using simulated MetaMask and Coinbase Wallet providers. `npm run next:check-types` and the Vercel production build passed. The project owner confirmed that the updated wallet check worked on the phone. The temporary URL expired December 3 at 10:55 a.m. Guayaquil time. [Updated temporary deployment](https://turbo-eclipse-m5uiyrn.tmp.now/)
+- Applied `20261203160744_durable_job_leases.sql` to the confirmed Trashure database. The private queue supports unique job keys, one-minute leases, bounded retry backoff and a terminal dead state. `scripts/smoke-durable-jobs.sql` passed for duplicates, exclusive claims, expired leases, stale acknowledgments, backoff, completion and exhausted attempts. Two separate claim requests received distinct jobs, though the test did not establish overlapping execution. Test jobs were rolled back or removed. The Security Advisor’s informational RLS finding reflects the intentional service-only access.
+- Rechecked `/auth/v1/settings` after the phone test. Hosted anonymous sign-ins were still disabled. The `pg_cron` and `pg_net` extensions were available and uninstalled. The scheduler and Vercel endpoint are still pending.
+- After the project owner reported enabling anonymous sign-ins, a fresh settings check on the confirmed Trashure project still returned `anonymous_users: false`. A direct anonymous signup returned HTTP 422 with `anonymous_provider_disabled` and created no test identities. Verify the saved provider setting in the Trashure dashboard before rerunning the hosted test.
+- Selected `Hermes-4.3-36B` as the first Nous model to test. The local `.env.local` was initially created with the model ID and an empty key field. [Nous model card](https://huggingface.co/NousResearch/Hermes-4.3-36B)
+- After the owner saved the Auth setting, two real Trashure sessions signed in anonymously and each received one Buyer Agent and one Seller Agent. The Auth API refreshed a session without changing its identity. The Data API denied guest access and returned no other identity's agent rows. Removed both test identities after verification.
+- With the owner's Nous key, `node --env-file=.env.local scripts/check-nous.mjs` found 413 catalog entries. `Hermes-4.3-36B` was absent and the direct request returned HTTP 404. A live test against catalog-listed `deepseek/deepseek-v4-flash` through the same Nous endpoint returned the expected structured `report_ready` function call and validated its arguments. Updated only `AI_MODEL` in the ignored `.env.local` to the verified model.
 - The demo plan now targets 3:40, places wallet authorization before funding, and covers collection and payment. Hedera prize eligibility confirmation is deferred.
 
 Record exact commands, test results, blockers and next
