@@ -1,6 +1,7 @@
 import { ListingForm } from "./listing-form";
 import { MarketplaceShell } from "./marketplace-shell";
 import styles from "./marketplace.module.css";
+import { NegotiationActivity } from "./negotiation-activity";
 
 export default function Home() {
   return (
@@ -10,6 +11,7 @@ export default function Home() {
         <p>One person&apos;s trash is another&apos;s treasure.</p>
       </div>
       <ListingForm />
+      <NegotiationActivity />
     </MarketplaceShell>
   );
 }

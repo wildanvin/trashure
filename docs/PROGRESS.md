@@ -25,14 +25,16 @@
 - Funded-request, escrow, collection, payout and refund flow verified on Hedera Testnet (2026-12-03).
 - First Sell-to-Get listing flow deployed and verified on Vercel with two browser sessions.
 - The project owner confirmed the deployed marketplace works on a physical phone.
+- Goal-based Buyer Agent discovery deployed and verified on Vercel.
+- Independent Buyer and Seller Agent negotiation, inventory holds and durable worker recovery verified on Vercel.
 
 ## Next
 
 - [ ] Request a MetaMask domain review and verify that the public Vercel URL is cleared before resuming wallet tests there.
 - [ ] Configure WalletConnect and verify the external wallet return flow on the stable Vercel deployment.
-- [ ] Verify the Supabase webhook and cron recovery through the persistent Vercel endpoint.
-- [ ] Add buyer goal-based discovery using real published listings and Nous.
-- [ ] Add Buyer and Seller Agent negotiation once discovery works.
+- [x] Verify the Supabase webhook and cron recovery through the persistent Vercel endpoint.
+- [x] Add Buyer and Seller Agent negotiation once discovery works.
+- [ ] Connect the agent flow to a funded request and authorized escrow on Hedera Testnet.
 - [ ] Complete integrated demo.
 - [ ] Freeze features, record video and submit.
 
@@ -143,6 +145,53 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
 - Applied `20261203232424_marketplace_listings.sql` to the confirmed Trashure project after a rollback-only schema check. Public listing fields and private seller settings have separate grants and row policies. The upload handler re-encodes photos to WebP, and the private bucket permits guest reads for published listings. Supabase's advisor flagged anonymous policies as expected for the project. Verified the actual access boundaries with the Data API and Storage.
 - `npm run next:build` and `git diff --check` passed. Automated Chromium checks passed with a 390 CSS-pixel seller session and separate 320 CSS-pixel guest session, both locally and on Vercel. Verified session creation on publish, reload persistence, image decode with EXIF removed, exact eight-decimal HBAR display, private-field isolation and denial of a second user's photo overwrite. Removed the disposable test listings, photos and identities. [Trashure on Vercel](https://trashure-nine.vercel.app)
 - The project owner confirmed that the deployed marketplace worked on a physical phone.
+
+## Phase 4 buyer discovery
+
+- Get accepts a natural-language goal, an HBAR budget and a DIY preference. Nous generates search terms and suggests options from published listings. The server rechecks the selected listings and sums current asking prices in tinybar. It classifies multi-part plans as DIY and can recover a verified exact-title match when the model proposes no usable option.
+- Applied `20261204001054_discovery_quota.sql` to the confirmed Trashure project. A rollback-only SQL check verified the six-request buyer limit, the forty-request daily limit and denial of direct client reads of the counters. Vercel stores the Nous key as a server secret. The public browser test checked 21 loaded client scripts for the credential.
+- `npm run next:build` and `git diff --check` passed. Tested a 390 CSS-pixel browser locally and on Vercel. Live Nous selected an 85.25 HBAR ready-made desk and a 60 HBAR two-item DIY option that identified missing fastening hardware. Verified the listing links, exclusion of the 600 HBAR fixture, and a separate exact-title test with an empty model plan. Kept all four marked Quillcrest fixtures published at the project owner's request. [Get on Vercel](https://trashure-nine.vercel.app/get)
+
+## Phase 4 agent negotiation
+
+- Added listing negotiation on Get and participant activity on Sell. The
+  two agents take independent Nous turns with separate private price
+  limits. PostgreSQL limits the conversation to six messages and
+  atomically holds a listing for 30 minutes when the agents agree.
+  The agreement is off-chain and carries no HBAR commitment.
+- Applied `20261204040554_agent_negotiation.sql` to the confirmed Trashure
+  project after a rollback-only smoke test. Verified refusal of
+  self-negotiation, stale and duplicate writes, offers outside policy,
+  and reads by unrelated identities. Verified that the webhook
+  credential alone cannot claim work or read private agent context.
+- Deployed the authenticated Vercel worker with a Supabase insert
+  webhook and one-minute Cron recovery. With the initial webhook
+  suppressed for a test fixture, Cron picked up the queued job and
+  live Nous reached an agreement in four turns.
+- The first paid-listing run hit the six-turn cap after agents quoted
+  matching prices without accepting. Updated the worker to treat a
+  reply matching the previous price as acceptance and kept the
+  database's price and lease checks. A focused check verified matching
+  offers, different offers and rejection of fractional tinybar.
+- `npm run next:build` and `git diff --check` passed. On Vercel deployment
+  `dpl_FJhKieyxyMCHjYavLVvanfAKjMqg`, the agents agreed on 4.1234 HBAR
+  in three turns after the buyer tab closed. A seller turn succeeded
+  on retry. Separate 320 and 390 CSS-pixel browsers showed the same
+  persisted transcript. An unrelated identity could neither read it
+  nor start another negotiation while the item was held. Removed the
+  disposable negotiation fixtures and kept all four Quillcrest listings
+  published. [Get on Vercel](https://trashure-nine.vercel.app/get)
+
+- Confirmed the owner's lipstick test reached an agreement at zero HBAR.
+  Free listings now request a hold without a spending-limit field, and
+  an accepted free hold shows that no payment is needed. Pickup
+  confirmation is still pending. The browser now shares one Supabase
+  client for sign-in, offer submission, and activity polling. Reproduced
+  the duplicate-client warning on the prior build and verified free and
+  paid holds, session persistence, and expiry at 360 CSS pixels using
+  mocked browser API responses. `npm run next:build` passed. Both
+  browser checks passed on Vercel deployment `dpl_35jsCHA628ZuHn9gYtS7LDDcZ3av`
+  without the duplicate-client warning. [Get on Vercel](https://trashure-nine.vercel.app/get)
 
 Record exact commands, test results, blockers and next
 actions here after each milestone.

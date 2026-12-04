@@ -10,6 +10,19 @@ export const conditions = {
   for_parts: "For parts",
 } as const;
 
+export const publicListingFields = "id,title,description,condition,asking_price_tinybar,pickup_area,lore,photo_path";
+
+export type PublicListing = {
+  id: string;
+  title: string;
+  description: string;
+  condition: keyof typeof conditions;
+  asking_price_tinybar: number;
+  pickup_area: string;
+  lore: string | null;
+  photo_path: string | null;
+};
+
 export function marketplaceClient(token?: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

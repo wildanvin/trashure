@@ -1,27 +1,26 @@
+import Link from "next/link";
 import { MarketplaceShell } from "../marketplace-shell";
 import styles from "../marketplace.module.css";
+import { NegotiationActivity } from "../negotiation-activity";
+import { GoalDiscovery } from "./goal-discovery";
 import { MagnifyingGlassIcon, MapPinIcon, PhotoIcon } from "@heroicons/react/24/outline";
-import { conditions, formatHbar, listingIdPattern, marketplaceClient } from "~~/lib/marketplace";
+import {
+  type PublicListing,
+  conditions,
+  formatHbar,
+  listingIdPattern,
+  marketplaceClient,
+  publicListingFields,
+} from "~~/lib/marketplace";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Get | Trashure" };
 
-type Listing = {
-  id: string;
-  title: string;
-  description: string;
-  condition: keyof typeof conditions;
-  asking_price_tinybar: number;
-  pickup_area: string;
-  lore: string | null;
-  photo_path: string | null;
-};
-
-async function readListings(query: string, listing: string): Promise<Listing[] | null> {
+async function readListings(query: string, listing: string): Promise<PublicListing[] | null> {
   try {
     let request = marketplaceClient()
       .from("listings")
-      .select("id,title,description,condition,asking_price_tinybar,pickup_area,lore,photo_path")
+      .select(publicListingFields)
       .order("published_at", { ascending: false })
       .limit(24);
     if (listing) request = request.eq("id", listing);
@@ -47,8 +46,9 @@ export default async function Get({
     <MarketplaceShell active="get">
       <div className={styles.intro}>
         <h1>What do you want to get?</h1>
-        <p>Find items available for local pickup.</p>
+        <p>{listing ? "Available for local pickup." : "Describe your goal or browse items for local pickup."}</p>
       </div>
+      {!listing && <GoalDiscovery />}
       <form action="/get" role="search" className={styles.search}>
         <label className={styles.searchInput}>
           <MagnifyingGlassIcon aria-hidden="true" />
@@ -96,6 +96,13 @@ export default async function Get({
                       <summary>Item story</summary>
                       <p>{item.lore}</p>
                     </details>
+                  )}
+                  {listing ? (
+                    <NegotiationActivity key={item.id} listingId={item.id} asking={item.asking_price_tinybar} />
+                  ) : (
+                    <Link href={`/get?listing=${item.id}`} className={styles.listingLink}>
+                      View listing
+                    </Link>
                   )}
                 </div>
               </li>

@@ -54,11 +54,24 @@ Structured messages contain negotiation ID, listing ID,
 amount in integer tinybar, conditions and expiration.
 Backend authenticates sender and recipient.
 
-Proposed maximum: six offer/counteroffer messages.
-Reject stale versions and expired offers.
-Do not disclose private seller minimum or buyer maximum.
-Atomically reserve accepted inventory.
-Lock agreed terms before financial execution.
+Get starts a negotiation for one published listing with a private buyer
+limit. The Buyer and Seller Agents take alternating Nous turns. Each
+receives its own limit and the shared transcript. Seller instructions are
+included only in the Seller Agent's context. The transcript records the
+actor, action and amount. It omits private policies and model reasoning.
+
+PostgreSQL validates each action against current inventory, both limits
+on acceptance, the turn version and the live job lease. A reply offering
+the exact price of the previous offer is treated as acceptance. The asking
+price is the seller's minimum when no minimum was set. A paid listing
+requires a positive offer. A negotiation expires after 15 minutes or
+ends after six messages. Acceptance holds the listing for 30 minutes
+and records the agreed price in the same transaction. Buyers can start
+three negotiations per rolling hour, with a shared limit of sixteen
+starts per UTC day.
+
+Both participants can read progress. This milestone records off-chain
+agreements. Funding and settlement use the separate Hedera protocol.
 
 ## Creative planning
 
@@ -66,6 +79,25 @@ Break goals into functional requirements.
 Search finished products and alternative components.
 Return verified listing IDs, costs, missing resources,
 tools, compatibility and uncertainty.
+
+The first Get implementation lets a buyer run read-only
+discovery with a goal, maximum HBAR budget and DIY choice.
+Nous proposes short search terms, then plans against a
+bounded set of published listings. The server resolves
+references back to current listing IDs, checks visibility
+and sums the database asking prices in integer tinybar.
+It discards plans with unavailable listings, duplicate
+items or costs above the buyer's budget. Missing parts
+are listed separately from the total of verified items.
+With DIY off, a goal containing an exact listing title
+can return that available item when the model supplies
+no usable plan.
+
+Discovery starts an anonymous session only when requested.
+Private Supabase counters limit the demo to six requests
+per buyer per UTC hour and forty per UTC day globally.
+The app keeps goal text out of the database. Keyword
+search remains available without an inference call.
 
 Example: desk = flat surface + stable supports + hardware.
 An old door may provide the surface.

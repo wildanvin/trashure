@@ -77,6 +77,15 @@ timeouts, attempt limits, retry backoff and dead-letter state.
 Process bounded work per invocation.
 Do not depend on open browsers or untracked fire-and-forget.
 
+Negotiation creates one durable job per agent turn. A `pg_net`
+insert trigger wakes the Vercel worker after commit. Supabase
+Cron checks each minute for due work and terminal failures.
+The worker accepts a Vault-backed wake credential and uses a
+separate Vercel secret for its restricted database RPC. The
+database stores only the hash of the Vercel secret. The wake
+credential alone cannot claim jobs or read agent context.
+[Supabase pg_net privileges](https://supabase.com/kb/troubleshooting/revoking-access-to-pg_net-objects-has-no-effect-0bbc16)
+
 ## Sources of truth
 
 Supabase: listings, agents, projects, offers and activity.

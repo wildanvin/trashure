@@ -3,18 +3,9 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./marketplace.module.css";
-import { createClient } from "@supabase/supabase-js";
 import { CameraIcon, CheckCircleIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { conditions, maxPhotoSize, parseHbar } from "~~/lib/marketplace";
-
-let browserClient: ReturnType<typeof createClient> | undefined;
-
-function browserMarketplace() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) throw new Error("Marketplace configuration is missing");
-  return (browserClient ??= createClient(url, key, { auth: { detectSessionInUrl: false } }));
-}
+import { marketplaceSession } from "~~/lib/marketplace-session";
 
 async function preparePhoto(file: File) {
   const url = URL.createObjectURL(file);
@@ -100,16 +91,7 @@ export function ListingForm() {
     if (photo) form.set("photo", photo.blob, "photo.jpg");
 
     try {
-      const client = browserMarketplace();
-      const { data, error: sessionError } = await client.auth.getSession();
-      if (sessionError) throw new Error("Your session could not be restored. Try again.");
-      let session = data.session;
-      if (!session) {
-        const { data: started, error: startError } = await client.auth.signInAnonymously();
-        if (startError || !started.session) throw new Error("Could not start your session. Try again.");
-        session = started.session;
-      }
-
+      const session = await marketplaceSession();
       const response = await fetch("/api/marketplace/listings", {
         method: "POST",
         headers: { Authorization: `Bearer ${session.access_token}` },

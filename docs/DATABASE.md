@@ -18,11 +18,14 @@ resource_profiles: properties, potential uses, provenance.
 projects: owner, goal, budget, preferences, chain ID.
 project_plans: project, alternatives, costs, assumptions.
 plan_items: plan, listing or missing resource requirements.
-negotiations: participants, offers, rounds, status, version.
-agent_messages: negotiation, typed messages, causation.
+negotiations: participants, agent IDs, private buyer ceiling, status,
+turn version, expiry and hold deadline. Participant reads are
+restricted to a public-safe column projection.
+agent_messages: negotiation, turn, actor, typed action and amount.
+Participants can read messages. The leased worker records them.
 funded_requests: requirements, reserve, expiry, status.
 orders: listing, project, seller wallet, amount, state.
-reservations: at most one active reservation per item.
+reservations: private, at most one hold per item. Expired holds can be replaced.
 transactions: unique action key, hash, nonce, receipt, status.
 agent_events: decision summary, policy outcome, transaction.
 approvals: explicit human authorization requests.

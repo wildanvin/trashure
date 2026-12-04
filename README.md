@@ -13,10 +13,11 @@ operations on Hedera.
 
 ## Status
 
-The first Phase 3 marketplace flow lets sellers publish
-an item from Sell and guests find it in Get. The Phase 2
-Hardhat smoke test verified the financial protocol on
-Hedera Testnet.
+Sellers can publish items in Sell. In Get, buyers can browse,
+ask the Buyer Agent for options, and start a negotiation on an
+individual listing. The agents can agree on a price and hold the
+item off-chain. The separate Hardhat smoke test verified the
+financial protocol on Hedera Testnet.
 
 ## Development
 
@@ -55,6 +56,21 @@ To check Nous model access and typed tool calling, set
 `NOUS_API_KEY` and `AI_MODEL` in an ignored `.env.local`
 at the repo root, then run `node --env-file=.env.local
 scripts/check-nous.mjs`.
+
+Get's **Find options** uses those same settings in the
+Next.js server environment. For a local app started with
+`npm run next:dev`, set them in `packages/nextjs/.env.local`.
+On Vercel, configure `NOUS_API_KEY` as a server secret and
+set `AI_MODEL` for production. Keyword search also works
+without an inference configuration.
+
+To enable negotiation on a new deployment, apply the negotiation
+migration and set `TRASHURE_NEGOTIATION_WORKER_SECRET` to a fresh
+32-byte random value encoded as lowercase hex in the server's secret
+environment. Set `worker_hash` in `private.negotiation_worker_config`
+to the SHA-256 of that hex string and `endpoint` to the deployment's
+HTTPS `/api/internal/negotiation` URL. The migration creates the
+separate wake credential in Supabase Vault and schedules recovery.
 
 ## Documentation
 
