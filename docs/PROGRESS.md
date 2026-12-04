@@ -23,13 +23,16 @@
 - Funded request to escrow conversion implemented and verified locally.
 - Buyer collection confirmation, expired-order refunds and seller claims implemented and verified locally.
 - Funded-request, escrow, collection, payout and refund flow verified on Hedera Testnet (2026-12-03).
+- First Sell-to-Get listing flow deployed and verified on Vercel with two browser sessions.
+- The project owner confirmed the deployed marketplace works on a physical phone.
 
 ## Next
 
 - [ ] Request a MetaMask domain review and verify that the public Vercel URL is cleared before resuming wallet tests there.
 - [ ] Configure WalletConnect and verify the external wallet return flow on the stable Vercel deployment.
 - [ ] Verify the Supabase webhook and cron recovery through the persistent Vercel endpoint.
-- [ ] Implement Sell/Get and personal agents.
+- [ ] Add buyer goal-based discovery using real published listings and Nous.
+- [ ] Add Buyer and Seller Agent negotiation once discovery works.
 - [ ] Complete integrated demo.
 - [ ] Freeze features, record video and submit.
 
@@ -133,6 +136,13 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
 - Converted a 1,000,000-tinybar request into 750,000 tinybar of escrow and released 250,000 tinybar. The buyer confirmed collection and the seller claimed 750,000 tinybar. The mirror transfer confirmed the full principal and separately recorded a 5,444,534-tinybar transaction fee for the claim. [Conversion](https://hashscan.io/testnet/transaction/0x4c3378cfae893a7cc8784754bdcd58001a283aa3099da61a9a5518b854ecd103) · [Collection](https://hashscan.io/testnet/transaction/0x3060508a31189cf507ac8e5ce532f0826935ccc398f015f55ccea1128022cbfd) · [Seller claim](https://hashscan.io/testnet/transaction/0x5ee04354cc0f7d97bcc6caa980d74e6f888fa0806a291b42e2bd2d0c2b5315db)
 - Converted a second request, revoked the executor and waited for the real collection deadline. The former executor invoked the permissionless refund and returned 500,000 tinybar to the buyer's available balance. The buyer withdrew 2,250,000 tinybar and both the JSON-RPC relay and mirror node reported a zero vault balance. [Refund](https://hashscan.io/testnet/transaction/0x0c16227b12841395ef1de1e19f85289777cb6d62e5930cad3b8b4ef621d7f7cf) · [Buyer withdrawal](https://hashscan.io/testnet/transaction/0x5053744d1da331a8cfa26ffe5fff640aaa12e70eeb8859442eedd750da486d4b)
 - A relay funding transfer to a fresh alias and an escrow conversion both reported `INSUFFICIENT_GAS`. Funded the role accounts using native Hedera transfers, switched successful protocol calls to estimated gas with a margin, and resumed on the original vault after verifying its funded request and rejection. `npm run hardhat:check-types`, `npm run hardhat:lint -- --max-warnings=0` and `git diff --check` passed. The live run used scripted Testnet signers. The mobile wallet and marketplace integration remain separate milestones.
+
+## Phase 3 first Sell-to-Get flow
+
+- Added Sell at `/` and Get at `/get`. Sell accepts a camera or gallery photo, an exact HBAR price including Free, condition, approximate pickup area and optional story. Publishing starts an anonymous Supabase session when needed. Get searches only published listings and can be used without a session.
+- Applied `20261203232424_marketplace_listings.sql` to the confirmed Trashure project after a rollback-only schema check. Public listing fields and private seller settings have separate grants and row policies. The upload handler re-encodes photos to WebP, and the private bucket permits guest reads for published listings. Supabase's advisor flagged anonymous policies as expected for the project. Verified the actual access boundaries with the Data API and Storage.
+- `npm run next:build` and `git diff --check` passed. Automated Chromium checks passed with a 390 CSS-pixel seller session and separate 320 CSS-pixel guest session, both locally and on Vercel. Verified session creation on publish, reload persistence, image decode with EXIF removed, exact eight-decimal HBAR display, private-field isolation and denial of a second user's photo overwrite. Removed the disposable test listings, photos and identities. [Trashure on Vercel](https://trashure-nine.vercel.app)
+- The project owner confirmed that the deployed marketplace worked on a physical phone.
 
 Record exact commands, test results, blockers and next
 actions here after each milestone.

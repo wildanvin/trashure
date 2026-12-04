@@ -10,8 +10,9 @@ profiles: auth identity, private preferences.
 agents: owner, role, instructions, policy; unique owner/role.
 wallets: owner, verified address, chain.
 listings: owner, title, description, optional lore,
-condition, asking price, private minimum, giveaway policy,
-pickup area, deadline, status and version.
+condition, asking price, pickup area, status and photo path.
+listing_seller_details: owner-only minimum and instructions.
+Giveaway policy, seller deadlines and versioning are planned.
 listing_images: listing and storage paths.
 resource_profiles: properties, potential uses, provenance.
 projects: owner, goal, budget, preferences, chain ID.
@@ -31,6 +32,20 @@ are queued, running, succeeded and dead.
 wallet_challenges: unique nonce, wallet, identity, expiry.
 
 No Collections table in MVP.
+
+## Sell and Get
+
+The first listing flow uses one optional photo per item.
+The listing row and seller settings are written together
+by `publish_listing`. The public listing columns contain
+the item details and asking price. The owner-only table
+holds the minimum and instructions. Search uses the
+published title, description and pickup area.
+
+The `listing-photos` bucket is private. Guests can read
+photos linked to published listings. Owners can retry an
+unpublished upload. The app re-encodes uploaded photos
+as WebP before storing them.
 
 ## Rules
 

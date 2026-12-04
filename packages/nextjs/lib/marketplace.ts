@@ -1,0 +1,36 @@
+import { createClient } from "@supabase/supabase-js";
+
+export const photoBucket = "listing-photos";
+export const maxPhotoSize = 3 * 1024 * 1024;
+export const listingIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const conditions = {
+  like_new: "Like new",
+  good: "Good",
+  fair: "Fair",
+  for_parts: "For parts",
+} as const;
+
+export function marketplaceClient(token?: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) throw new Error("Marketplace configuration is missing");
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+  });
+}
+
+export function parseHbar(input: string) {
+  if (!/^\d{1,16}(\.\d{1,8})?$/.test(input)) return null;
+  const [whole, fraction = ""] = input.split(".");
+  const amount = BigInt(whole) * 100_000_000n + BigInt(fraction.padEnd(8, "0"));
+  return amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null;
+}
+
+export function formatHbar(tinybar: number) {
+  if (tinybar === 0) return "Free";
+  const amount = BigInt(tinybar);
+  const whole = amount / 100_000_000n;
+  const fraction = (amount % 100_000_000n).toString().padStart(8, "0").replace(/0+$/, "");
+  return `${whole}${fraction ? `.${fraction}` : ""} HBAR`;
+}
