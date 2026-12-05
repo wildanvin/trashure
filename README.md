@@ -16,8 +16,11 @@ operations on Hedera.
 Sellers can publish items in Sell. In Get, buyers can browse,
 ask the Buyer Agent for options, and start a negotiation on an
 individual listing. The agents can agree on a price and hold the
-item off-chain. The separate Hardhat smoke test verified the
-financial protocol on Hedera Testnet.
+item for checkout. Buyers can also fund a request for a missing item.
+Both paths use the same Hedera Testnet vault and escrow. Get shows
+the order's collection state, and Sell shows the payout wallet's
+claimable HBAR. The current Vercel deployment enables these controls
+for Hedera Testnet testing. The MetaMask domain review is pending.
 
 ## Development
 
@@ -38,9 +41,17 @@ publishable key. Apply the Supabase migrations and enable
 anonymous sign-ins on the project. Open
 `http://localhost:3000` for Sell and `/get` to browse.
 
-The wallet diagnostic is available at `/debug/wallet`
-in development. Set `NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID`
-in `packages/nextjs/.env.local` to enable WalletConnect.
+The Testnet wallet diagnostic is available at `/debug/wallet`
+in development and in loopback builds with funding controls enabled.
+Copy Trashure's public Reown Project ID into
+`NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID` in
+`packages/nextjs/.env.local` and restart Next.js. To use a phone
+wallet with a local desktop browser, choose WalletConnect and scan
+the QR code with a wallet that supports Hedera Testnet EVM
+(`eip155:296`). The diagnostic verifies a message signature
+without spending HBAR. An installed Coinbase Wallet can also
+connect directly to the local check.
+[Reown dashboard](https://dashboard.reown.com/) · [WalletConnect relay and local origins](https://docs.walletconnect.com/wallets/web/cloud/relay)
 
 For local scaffold contracts, run `npm run hardhat:chain`
 and `npm run hardhat:deploy -- --network localhost`.
@@ -72,6 +83,19 @@ to the SHA-256 of that hex string and `endpoint` to the deployment's
 HTTPS `/api/internal/negotiation` URL. The migration creates the
 separate wake credential in Supabase Vault and schedules recovery.
 
+The funded-request worker uses the existing Hedera Testnet vault.
+Set `TRASHURE_TESTNET_EXECUTOR_KEY` to a dedicated, funded testnet
+executor's key and `TRASHURE_FUNDING_SECRET` to a fresh 32-byte random
+value encoded as lowercase hex. Keep both settings server-side. Set
+`secret_hash` in `private.funding_config` to the SHA-256 of that hex
+string and `endpoint` to the HTTPS `/api/internal/funding` URL. Use the
+same testnet executor throughout any active requests.
+
+Set `TRASHURE_TESTNET_FUNDING_UI=1` to enable the wallet controls
+in a local or cleared Testnet deployment.
+`TRASHURE_WALLET_ORIGIN` defaults to the public Trashure hostname.
+For local wallet verification, set it to the exact local origin.
+
 ## Documentation
 
 - docs/PRD.md
@@ -84,6 +108,7 @@ separate wake credential in Supabase Vault and schedules recovery.
 - docs/DESIGN.md
 - docs/ROADMAP.md
 - docs/DEMO.md
+- docs/FLOWS.md
 - docs/PLAYGROUND.md
 - docs/PROGRESS.md
 

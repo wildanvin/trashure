@@ -75,6 +75,12 @@ export async function POST(request: Request) {
     };
     if (await previousPublication()) return Response.json({ id });
 
+    if (price > 0) {
+      const { data, error } = await supabase.rpc("funding_context");
+      if (error) return failure("Payout verification is temporarily unavailable.", 503);
+      if (!data?.wallet) return failure("Verify a payout wallet to publish a paid listing.", 409);
+    }
+
     if (photo !== null) {
       if (!(photo instanceof File) || !photo.size || photo.size > maxPhotoSize) {
         return failure("Choose a photo under 3 MB and try again.", 413);
@@ -117,6 +123,7 @@ export async function POST(request: Request) {
       seller_minimum: minimum,
       seller_instructions: instructions || null,
     });
+    if (error?.code === "PT409") return failure(error.message, 409);
     if (error) return failure("The listing could not be published. Try again.", 503);
     return Response.json({ id }, { status: 201 });
   } catch {

@@ -45,5 +45,10 @@
   },
   "dependencies": {
     "ws": "8.18.3"
+  },
+  "overrides": {
+    "cuer": {
+      "qr": "0.5.5"
+    }
   }
 }

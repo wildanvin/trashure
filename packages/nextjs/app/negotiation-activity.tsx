@@ -1,7 +1,9 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { FundingPanelLoader } from "./funding-panel-loader";
 import styles from "./marketplace.module.css";
+import type { Address } from "viem";
 import { formatHbar, parseHbar } from "~~/lib/marketplace";
 import {
   existingMarketplaceSession,
@@ -55,7 +57,7 @@ function Transcript({ conversation }: { conversation: Conversation }) {
       {reservedUntil && (
         <p>
           {reservedUntil.getTime() > Date.now()
-            ? `Held until ${reservedUntil.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. ${freeAgreement ? "No payment needed." : "Payment is not available yet."}`
+            ? `Held until ${reservedUntil.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${freeAgreement ? " No payment needed." : ""}`
             : "Item hold expired."}
         </p>
       )}
@@ -63,7 +65,15 @@ function Transcript({ conversation }: { conversation: Conversation }) {
   );
 }
 
-export function NegotiationActivity({ listingId, asking }: { listingId?: string; asking?: number }) {
+export function NegotiationActivity({
+  listingId,
+  asking,
+  funding,
+}: {
+  listingId?: string;
+  asking?: number;
+  funding?: { executor: Address; walletEnabled: boolean };
+}) {
   const free = asking === 0;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [refresh, setRefresh] = useState(0);
@@ -162,6 +172,8 @@ export function NegotiationActivity({ listingId, asking }: { listingId?: string;
   if (!listingId && !sessionExists) return null;
   const latest = conversations[0];
   const holdActive = latest?.reserved_until && new Date(latest.reserved_until).getTime() > Date.now();
+  const accepted =
+    latest?.status === "agreed" ? latest.agent_messages.find(message => message.action === "accept") : undefined;
   const heading = listingId ? (free ? "Free pickup" : "Negotiate price") : "Negotiation activity";
   return (
     <section className={styles.negotiations} aria-label={heading}>
@@ -172,6 +184,22 @@ export function NegotiationActivity({ listingId, asking }: { listingId?: string;
           <Transcript conversation={conversation} />
         </div>
       ))}
+      {listingId &&
+        funding &&
+        latest &&
+        typeof accepted?.amount_tinybar === "number" &&
+        accepted.amount_tinybar > 0 && (
+          <FundingPanelLoader
+            side="buy"
+            {...funding}
+            purchase={{
+              listingId,
+              negotiationId: latest.id,
+              price: accepted.amount_tinybar,
+              canStart: Boolean(holdActive),
+            }}
+          />
+        )}
       {readError && <p role="status">Activity is temporarily unavailable. Retrying…</p>}
       {!listingId && !latest && !readError && <p>New offers will appear here.</p>}
       {listingId && latest?.status !== "active" && !holdActive && (

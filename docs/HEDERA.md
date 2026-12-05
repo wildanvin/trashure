@@ -200,6 +200,14 @@ the collection deadline, and a failed transfer preserves it
 for retry. A successful claim clears the seller credit while
 the paid amount keeps counting toward the project's total cap.
 
+Get loads the order from the confirmed conversion receipt and
+reads its collection status directly from Hedera. The buyer
+confirms receipt of the item before signing the collection
+transaction. An expired escrow offers a refund instead.
+Sell reads the verified payout wallet's balance and offers
+one claim for the full accrued amount. Both screens use
+successful receipts and matching events to show HashScan links.
+
 ## Accounting
 
 Track available funds, request reserves, order escrow,

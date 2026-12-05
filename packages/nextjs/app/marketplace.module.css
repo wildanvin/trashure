@@ -1,11 +1,11 @@
 .marketplace {
-  --paper: #f9f6ee;
-  --panel: #fffdf7;
-  --ink: #1f352a;
-  --muted: #536053;
-  --line: #d5d9cc;
-  --accent: #28563e;
-  --pale: #e8ede0;
+  --paper: #f6f4ec;
+  --panel: #fffdf8;
+  --ink: #172e23;
+  --muted: #4f6255;
+  --line: #d3dacb;
+  --accent: #1e513c;
+  --pale: #e6eee1;
   min-height: 100svh;
   color-scheme: light;
   color: var(--ink);
@@ -18,6 +18,9 @@
   outline-offset: 4px;
 }
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -75,6 +78,7 @@
 .nav a[aria-current="page"] {
   border-color: var(--accent);
   color: var(--accent);
+  background: var(--pale);
 }
 .nav a:hover {
   background: var(--pale);
@@ -88,7 +92,7 @@
   flex: none;
 }
 .content {
-  padding-block: clamp(24px, 5vw, 58px) clamp(42px, 7vw, 84px);
+  padding-block: clamp(24px, 5vw, 46px) clamp(42px, 7vw, 84px);
 }
 .intro {
   margin-bottom: clamp(22px, 4vw, 38px);
@@ -97,7 +101,7 @@
   margin: 0;
   max-width: 16ch;
   font:
-    500 clamp(2.5rem, 6vw, 4.65rem)/0.98 Georgia,
+    500 clamp(2.45rem, 6vw, 3.75rem)/1.05 Georgia,
     serif;
   letter-spacing: -0.065em;
 }
@@ -306,9 +310,6 @@
 }
 .discovery {
   max-width: 670px;
-  margin-bottom: 24px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--line);
 }
 .discoveryFields {
   min-width: 0;
@@ -428,7 +429,7 @@
   align-items: stretch;
   gap: 8px;
   max-width: 670px;
-  margin-bottom: 30px;
+  margin-bottom: 16px;
 }
 .searchInput {
   display: flex;
@@ -503,6 +504,95 @@
   color: var(--accent);
   font-weight: 780;
 }
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.listingDetail {
+  padding: 0;
+  list-style: none;
+}
+
+.listingDetail h1 {
+  font:
+    600 clamp(2rem, 5vw, 3.25rem)/1.02 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+}
+
+.listingDetail .listingBody {
+  padding: clamp(18px, 4vw, 30px);
+}
+
+.workspaceTools {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 30px;
+}
+
+.sellHeading {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 24px;
+}
+
+.sellHeading .intro {
+  margin: 0;
+}
+
+.compose + .fundingSection,
+.content > .fundingSection {
+  margin-block: 24px;
+}
+
+.fundingSection {
+  scroll-margin-top: 116px;
+  min-width: 0;
+  padding-inline: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+}
+
+.fundingSection > summary,
+.vaultTools > summary {
+  min-height: 44px;
+  padding-block: 11px;
+  cursor: pointer;
+  font-weight: 680;
+}
+
+.fundingSection[open] > summary {
+  color: var(--accent);
+}
+
+.fundingSection[open] {
+  padding-bottom: 14px;
+}
+
+.checkoutStep {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--pale);
+}
+
+.vaultTools {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.88rem;
+}
 .pickup {
   display: flex;
   flex-wrap: wrap;
@@ -541,6 +631,15 @@
   }
   .listings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .listingDetail .listing {
+    display: grid;
+    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .listingDetail .listingImage {
+    min-height: 280px;
+    aspect-ratio: 1;
   }
 }
 @media (min-width: 820px) {

@@ -86,6 +86,15 @@ database stores only the hash of the Vercel secret. The wake
 credential alone cannot claim jobs or read agent context.
 [Supabase pg_net privileges](https://supabase.com/kb/troubleshooting/revoking-access-to-pg_net-objects-has-no-effect-0bbc16)
 
+The funding worker uses the same queue and a separate server secret.
+Buyer authorization stays on Hedera Testnet. The worker simulates the
+allowlisted reserve or conversion call and stores the signed
+transaction before broadcast. Its database lease serializes the
+dedicated executor's nonce usage. After an uncertain response it
+reconciles or replays the exact signed bytes. It verifies a successful
+receipt, the expected contract event and current state before exposing
+the request or marking it in escrow.
+
 ## Sources of truth
 
 Supabase: listings, agents, projects, offers and activity.

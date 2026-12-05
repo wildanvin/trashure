@@ -1,11 +1,11 @@
 import { connectorsForWallets } from "@rainbow-me/rainbowkit";
-import { metaMaskWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
+import { injectedWallet, metaMaskWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
 import { rainbowkitBurnerWallet } from "burner-connector";
 import * as chains from "viem/chains";
 import { injected } from "wagmi/connectors";
 import scaffoldConfig from "~~/scaffold.config";
 
-const wallets = [metaMaskWallet, walletConnectWallet];
+const wallets = [walletConnectWallet, injectedWallet, metaMaskWallet];
 
 const DEV_CHAIN_IDS = new Set<number>([chains.hardhat.id, chains.foundry.id, chains.hederaTestnet.id]);
 
@@ -36,6 +36,9 @@ export const wagmiConnectors = () => {
 
   return connectorsForWallets(walletGroups, {
     appName: "Trashure",
+    appDescription: "Trashure marketplace",
+    appUrl: window.location.origin,
+    appIcon: new URL("/favicon.png", window.location.origin).href,
     projectId: scaffoldConfig.walletConnectProjectId,
   });
 };

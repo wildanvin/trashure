@@ -27,14 +27,21 @@
 - The project owner confirmed the deployed marketplace works on a physical phone.
 - Goal-based Buyer Agent discovery deployed and verified on Vercel.
 - Independent Buyer and Seller Agent negotiation, inventory holds and durable worker recovery verified on Vercel.
+- Marketplace funded request and automated escrow conversion verified on Hedera Testnet.
+- Buyer collection, expired escrow refunds, and seller claim controls added to the marketplace.
+- WalletConnect pairing and message signing verified over the live relay on a local Hedera Testnet build.
+- The project owner paired MetaMask Mobile with the local WalletConnect test without a warning.
 
 ## Next
 
-- [ ] Request a MetaMask domain review and verify that the public Vercel URL is cleared before resuming wallet tests there.
-- [ ] Configure WalletConnect and verify the external wallet return flow on the stable Vercel deployment.
+- [ ] Request a MetaMask domain review and verify clearance for the public Vercel URL.
+- [x] Configure the Trashure WalletConnect project and verify the relay from a local build.
+- [x] Verify a WalletConnect message signature with MetaMask Mobile on the local build.
+- [ ] Verify the physical phone wallet and return flow on a cleared public deployment.
 - [x] Verify the Supabase webhook and cron recovery through the persistent Vercel endpoint.
 - [x] Add Buyer and Seller Agent negotiation once discovery works.
-- [ ] Connect the agent flow to a funded request and authorized escrow on Hedera Testnet.
+- [x] Connect the agent flow to a funded request and authorized escrow on Hedera Testnet.
+- [x] Add buyer collection confirmation and seller claims to the marketplace.
 - [ ] Complete integrated demo.
 - [ ] Freeze features, record video and submit.
 
@@ -192,6 +199,197 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
   mocked browser API responses. `npm run next:build` passed. Both
   browser checks passed on Vercel deployment `dpl_35jsCHA628ZuHn9gYtS7LDDcZ3av`
   without the duplicate-client warning. [Get on Vercel](https://trashure-nine.vercel.app/get)
+
+## Phase 5 funded request and escrow
+
+- Added a missing-item request in Get and listing matching in Sell.
+  Buyers link a wallet with a single-use signature challenge, fund a
+  dedicated vault, and authorize an expiring HBAR limit. Sellers match
+  an owned paid listing using a verified payout wallet. Acceptance
+  queues conversion using the recorded amount and payout address.
+- Applied `20261204050832_funded_marketplace.sql`. A rollback-only
+  database check covered private drafts, challenge replay, request
+  submission idempotency, exclusive worker leases, immutable signed
+  transaction intent, seller ownership, and agreement to escrow enqueue.
+  The Next.js build and all 36 Hardhat tests passed. At 360 CSS pixels
+  the local Get panel prefilled the missing item, required a wallet, and
+  preserved guest browsing without creating a session.
+- Deployed the Testnet worker on Vercel. The public wallet prompts stay
+  gated pending the existing MetaMask domain review. A scripted live
+  run verified separate buyer and seller ownership signatures, rejected
+  signature replay, created a vault on Hedera Testnet, and deposited
+  0.01 HBAR. The initial draft expired during the pause before signing
+  authorization. The 0.01 HBAR remains available to its owner in that
+  vault. Continued with a fresh draft and the same test identities.
+  [Project creation](https://hashscan.io/testnet/transaction/0xfe5cc9931e581ca6adf9f0e8338e34939f4503076c782ac88d11b6a96c2c67b9)
+  [Deposit](https://hashscan.io/testnet/transaction/0x72b0e10fa3a46233232711dc51d0e950d9df30ed894448d6911d0984d5903fc0)
+- On Vercel deployment `dpl_5YyPagxmqsnsEq31KfdcDUMbSsWi`, the buyer
+  signed a 0.01 HBAR spending cap. An `eth_call` on Hedera Testnet
+  reverted with `PerCommitCapExceeded` for a request one tinybar over
+  that cap. The worker reserved 0.01 HBAR, then the agents agreed on
+  0.007 HBAR after the seller matched a paid fixture. The worker
+  converted the reserve into 0.007 HBAR of escrow and released 0.003
+  HBAR to the buyer's vault. Verified the payout address, transaction
+  receipt, mirror event, and balances, plus the app's escrow status
+  for both participants and its absence from an unrelated session.
+  Reallocated existing test fixture HBAR for fees. The scheduled worker
+  recovered the delayed conversion and reconciled the receipt.
+  [Authorization](https://hashscan.io/testnet/transaction/0xc598a82e757264e5d3c05d8d4098acfff6a0f8b8e0deacc5a6cc4444198af43f)
+  [Reserve](https://hashscan.io/testnet/transaction/0x0983749dc6b6d8e6a6d3a1cf1a6b0df46423a9624d0913bbe728171831643f75)
+  [Escrow conversion](https://hashscan.io/testnet/transaction/0x9dfe2b5ae0bd051fc125cbb441f9c4452dd40d4859e9e6486e808025fdc4c5d2)
+
+## Phase 5 marketplace settlement
+
+- Get reads the order from the verified escrow receipt and shows its
+  current Hedera collection status. Confirming pickup requires the
+  buyer's Testnet wallet and a receipt acknowledgement. The buyer
+  can request a refund after the collection deadline. Sell shows the
+  linked payout wallet's aggregate claimable HBAR and lets that wallet
+  claim it. The browser remembers submitted hashes across reloads and
+  verifies a matching event before showing a successful receipt.
+- The build, type check, lint, and all 36 Hardhat tests passed.
+  A 360 CSS-pixel browser test used a simulated wallet and ledger to
+  check wrong-wallet handling, confirmation, receipt persistence,
+  seller claims, and refunds. On the deployed site, a separate
+  read-only check loaded the existing Testnet order and its actual
+  escrow receipt.
+- Deployed `dpl_934Fz173EyYG3hQ7xMweWWdfZegr`. Verified that Get and
+  Sell show their funding panels and that guest browsing still works.
+  MetaMask's URL check still returned `BLOCK` for the stable
+  hostname, so signing remains paused there. Public mobile signing
+  still needs verification after clearance. [Trashure on Vercel](https://trashure-nine.vercel.app/get)
+
+## Phase 5 WalletConnect
+
+- Configured the project's public Reown ID locally and on Vercel.
+  Get, Sell, and the wallet diagnostic share the connector chooser.
+  The funding panel restores its location after reload.
+- The installed RainbowKit QR renderer passed `border: 0` to a
+  version of `qr` that rejected it. Pinned its `cuer` dependency
+  to `qr@0.5.5` and updated the existing npm lockfile. The
+  zero-border encoder check and `npm run next:build` passed.
+- On the loopback build, a browser generated a QR and paired
+  with a temporary WalletConnect client through the real relay.
+  It requested only `eip155:296` and verified one message signature.
+  The test spent no HBAR. The prior simulated Coinbase extension
+  check also passed, including funding-panel restoration after reload.
+- The project owner paired MetaMask Mobile with the loopback build
+  without a warning. Pairing with HashPack and a Testnet ECDSA account
+  failed. The cause is unconfirmed.
+- Deployed `dpl_3qgdiXa2w5rHRBUL4QLjx3xmEsGV`. Verified the public
+  marketplace still serves listings and pauses wallet signing.
+  The signature diagnostic is available on the loopback build.
+
+## Phase 5 paid-sale rehearsal — 2026-12-04
+
+- Started the wallet diagnostic at `http://127.0.0.1:3125/debug/wallet`
+  and verified HTTP 200. The project owner used MetaMask Mobile and
+  confirmed **Signature verified**. This step spent no HBAR.
+- The local `/api/marketplace/wallet` endpoint returned HTTP 503. The
+  local environment lacks `TRASHURE_TESTNET_EXECUTOR_KEY` and
+  `TRASHURE_FUNDING_SECRET`. Vercel lists both as write-only production
+  secrets. A paid sale through the marketplace is still pending.
+- The standard Hardhat suite could not reach the HashIO relay. Ran
+  `test/TrashureProtocol.test.ts` with a temporary non-forked config.
+  The request deadline test now pins the next block timestamp to the
+  deadline it checks. All 25 protocol tests passed, including the
+  spending-cap rejection, collection and seller claim.
+
+## Phase 5 hosted Testnet rehearsal deployment — 2026-12-04
+
+- At the project owner's request, deployed `dpl_6jsSw6acHYGGHdMYUiuMpDEUQZce`
+  to the existing Vercel hostname. Enabled `TRASHURE_TESTNET_FUNDING_UI=1`
+  for this deployment through the build and runtime environment flags.
+- Vercel reported `READY`. The public wallet endpoint returned chain
+  ID 296 and the existing Testnet vault. The wallet diagnostic returned
+  404. A browser at 390 CSS pixels verified the wallet controls in Get
+  and Sell and loaded an existing Quillcrest listing. The public wallet
+  signature and complete paid sale still need verification. The MetaMask
+  domain review is pending. [Trashure on Vercel](https://trashure-nine.vercel.app/get)
+
+### Wallet authorization during funded request setup
+
+- The MetaMask desktop extension rejected the ownership signature with
+  provider error `4100` after the wallet appeared connected on Vercel.
+  The attempt stopped before creating a funded request or moving HBAR.
+- Wallet verification now asks the selected connector for its current
+  accounts. A denied signing permission or missing account prompts the
+  user to disconnect Trashure in the wallet and reconnect on Testnet.
+  Type checking and lint passed. Simulated providers reproduced `4100`,
+  rejected a stale account before signing, and returned a valid ownership
+  signature for an authorized account.
+- Vercel deployment `dpl_DpAkr52E3Wrfup6Eq4sg6zC7SDLf` is `READY` on
+  the public Trashure hostname. The hosted wallet endpoint returned chain
+  296 and Get served enabled funding controls. A retry with the owner's
+  MetaMask extension is still pending.
+
+### Hosted 1 HBAR rehearsal request
+
+- The project owner completed wallet verification, vault setup and
+  request submission in the deployed marketplace. Hedera Testnet
+  reported 1 HBAR available in the buyer vault and zero reserved.
+- The worker staged the signed reserve transaction and scheduled retries.
+  The executor had 0.32760420 Testnet HBAR against a maximum gas charge
+  of 0.46559394 HBAR for the staged transaction. Requested a Testnet top-up
+  so the worker can retry the same transaction. The reserve and sale are
+  pending. The owner reported that the upfront setup took many steps.
+- The 3 HBAR top-up succeeded and brought the executor balance to
+  3.32760420 HBAR. The reserve job exhausted its retries and entered
+  review after the request deadline. The Testnet vault still shows 1 HBAR
+  available and zero reserved, and the request does not exist on-chain.
+  The executor nonce remains 9, the nonce used by the staged transaction.
+  The staged gas price was below the relay's quote at the time of the
+  final check. The relay's rejection after the top-up was not recorded.
+  [Top-up receipt](https://hashscan.io/testnet/transaction/0.0.7314364@1796426078.200315796)
+
+## Phase 5 listing checkout and mobile release — 2026-12-04
+
+- Listing checkout carries the accepted price and verified seller
+  wallet into the existing reserve and escrow queue. The buyer starts
+  checkout from the listing after the agents agree. Missing-item
+  requests still let sellers match their inventory and negotiate.
+- Get brings search and listings forward, with the Buyer Agent and
+  funded orders in expandable sections. Sell links to orders and
+  payouts. Vault setup shows one primary action at a time, with
+  cancellation, revocation, release and withdrawal under Manage vault.
+- Applied `20261205033401_listing_checkout.sql` to Trashure. A
+  rollback-only database test verified buyer authorization, seller wallet
+  requirements, exact price, retry idempotency, reserve-to-escrow enqueue,
+  cancellation and removal of a collected listing. Type checking and
+  lint passed. [End-to-end flow diagrams](FLOWS.md)
+- Rechecked the expired rehearsal on chain 296. No reserve existed and
+  the vault balance had returned to zero. Marked the request expired and
+  archived its signed transaction inside the job record so it could no
+  longer block the funding queue. The worker now checks its balance
+  against the full gas allowance before signing new commitments.
+- Vercel deployment `dpl_ARMAKBsEai9gg5pXoL1XDgSkaj7R` reported `READY`
+  on the stable hostname with Testnet funding enabled. A 390 CSS-pixel
+  browser smoke test checked Sell/Get, missing-item prefill, wallet
+  controls, and the 0.007 HBAR price appearing in Checkout for a simulated
+  agreement. The owner's live listing purchase and payout rehearsal is
+  pending.
+
+## Phase 5 payout readiness — 2026-12-05
+
+- The owner negotiated and funded the **Cool hand sign** listing for
+  0.005 HBAR on Vercel, then confirmed collection with the buyer wallet.
+  Hedera reported the order settled and 0.005 HBAR claimable. Sell’s
+  mobile claim failed while the verified payout wallet had 0 HBAR for
+  fees. The listing was removed from public browse after collection.
+  [Testnet escrow receipt](https://hashscan.io/testnet/transaction/0x37eb365f4b48f5dcef63dfd535a93d9bf82f948db293db212a8b22b5458a90c6)
+- New paid listings require payout verification in Sell before
+  publishing. Free listings continue without a wallet. Applied
+  `20261205045742_verify_paid_listing_payout.sql` after a rollback-only
+  test for free publishing, denied unverified paid publishing, verified
+  publishing, and idempotent retries. Type checking and lint passed.
+- Settlement checks the signing wallet’s Testnet balance before sending
+  a transaction and explains fee, permission and cancellation errors.
+  The order labels the pickup deadline as the buyer’s confirmation
+  deadline. The seller can claim any time after confirmation.
+- Vercel deployment `dpl_CVfhUaZAyHwG4DXWmqXE4UynR5kT` is live.
+  At 390 CSS pixels, Sell blocked paid publishing before verification,
+  allowed free listings, and enabled paid publishing with a simulated
+  previously verified wallet. The actual 0.005 HBAR claim is pending.
 
 Record exact commands, test results, blockers and next
 actions here after each milestone.

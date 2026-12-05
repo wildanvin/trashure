@@ -264,8 +264,10 @@ describe("TrashureProtocol", function () {
     const { vault, executor, projectId, expiry } = await loadFixture(deployAuthorizedVault);
     const agent = vault.connect(executor);
     const requestSalt = ethers.id("tabletop");
+    const requestDeadline = (await time.latest()) + 1;
+    await time.setNextBlockTimestamp(requestDeadline);
     await expect(
-      agent.createRequest(projectId, requestSalt, 40n, await time.latest(), termsHash),
+      agent.createRequest(projectId, requestSalt, 40n, requestDeadline, termsHash),
     ).to.be.revertedWithCustomError(vault, "RequestDeadlinePassed");
     await expect(
       agent.createRequest(projectId, requestSalt, 40n, expiry, ethers.ZeroHash),

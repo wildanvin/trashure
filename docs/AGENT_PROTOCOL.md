@@ -73,6 +73,17 @@ starts per UTC day.
 Both participants can read progress. This milestone records off-chain
 agreements. Funding and settlement use the separate Hedera protocol.
 
+## Funded requests
+
+The buyer links a Testnet wallet, creates a vault for one missing item,
+deposits HBAR, and signs an expiring limit for the dedicated executor.
+The request becomes visible to sellers after the worker verifies the
+on-chain reserve. A seller with a verified payout wallet can match one
+of their paid listings. The existing agents negotiate within the
+funded maximum and the seller's policy. Acceptance locks the agreed
+amount and payout wallet and queues escrow conversion. The conversion
+releases unused HBAR back to the buyer's vault.
+
 ## Creative planning
 
 Break goals into functional requirements.

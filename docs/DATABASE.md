@@ -23,8 +23,13 @@ turn version, expiry and hold deadline. Participant reads are
 restricted to a public-safe column projection.
 agent_messages: negotiation, turn, actor, typed action and amount.
 Participants can read messages. The leased worker records them.
-funded_requests: requirements, reserve, expiry, status.
-orders: listing, project, seller wallet, amount, state.
+funded_requests: private request lifecycle, buyer wallet, goal, budget,
+expiry, matching listing, agreement, and verified receipt hashes. The
+public feed shows open requests with confirmed reserves. Participants
+can see their own funding and escrow activity.
+wallet_links and wallet_link_challenges: private wallet ownership and
+single-use, expiring signature challenges.
+orders: on-chain escrow records in the Trashure contract.
 reservations: private, at most one hold per item. Expired holds can be replaced.
 transactions: unique action key, hash, nonce, receipt, status.
 agent_events: decision summary, policy outcome, transaction.

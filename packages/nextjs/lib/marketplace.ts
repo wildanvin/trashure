@@ -40,9 +40,9 @@ export function parseHbar(input: string) {
   return amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null;
 }
 
-export function formatHbar(tinybar: number) {
-  if (tinybar === 0) return "Free";
+export function formatHbar(tinybar: number | bigint) {
   const amount = BigInt(tinybar);
+  if (amount === 0n) return "Free";
   const whole = amount / 100_000_000n;
   const fraction = (amount % 100_000_000n).toString().padStart(8, "0").replace(/0+$/, "");
   return `${whole}${fraction ? `.${fraction}` : ""} HBAR`;

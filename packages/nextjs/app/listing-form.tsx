@@ -3,9 +3,11 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./marketplace.module.css";
+import { WalletConnection } from "./wallet-connection";
 import { CameraIcon, CheckCircleIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { useWalletLink } from "~~/lib/funding/use-wallet-link";
 import { conditions, maxPhotoSize, parseHbar } from "~~/lib/marketplace";
-import { marketplaceSession } from "~~/lib/marketplace-session";
+import { existingMarketplaceSession, marketplaceBrowserClient, marketplaceSession } from "~~/lib/marketplace-session";
 
 async function preparePhoto(file: File) {
   const url = URL.createObjectURL(file);
@@ -30,7 +32,7 @@ async function preparePhoto(file: File) {
   }
 }
 
-export function ListingForm() {
+export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const attempt = useRef<string | null>(null);
@@ -41,6 +43,37 @@ export function ListingForm() {
   const [error, setError] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState<{ id: string; title: string }>();
+  const [priceInput, setPriceInput] = useState("");
+  const [payout, setPayout] = useState<string>();
+  const [verifyingPayout, setVerifyingPayout] = useState(false);
+  const { connected, linkWallet } = useWalletLink(walletEnabled);
+  const paid = (parseHbar(priceInput.trim()) ?? 0) > 0;
+
+  useEffect(() => {
+    if (!paid || !walletEnabled) return;
+    let active = true;
+    async function readPayout() {
+      if (!(await existingMarketplaceSession())) return;
+      const { data } = await marketplaceBrowserClient().rpc("funding_context");
+      if (active && data?.wallet) setPayout(data.wallet);
+    }
+    void readPayout().catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [paid, walletEnabled]);
+
+  async function verifyPayoutWallet() {
+    setVerifyingPayout(true);
+    setError("");
+    try {
+      setPayout(await linkWallet());
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not verify the payout wallet.");
+    } finally {
+      setVerifyingPayout(false);
+    }
+  }
 
   useEffect(() => {
     const preview = photo?.url;
@@ -78,6 +111,10 @@ export function ListingForm() {
       setError("Enter a valid HBAR price. Any private minimum must be at or below it.");
       return;
     }
+    if (price > 0 && !payout) {
+      setError("Verify a payout wallet to publish a paid listing.");
+      return;
+    }
     if (!title || !String(form.get("description") ?? "").trim() || !String(form.get("pickup_area") ?? "").trim()) {
       setError("Enter a title, description and pickup area.");
       return;
@@ -102,6 +139,7 @@ export function ListingForm() {
         throw new Error(result?.error ?? "Your listing could not be published. Try again.");
       setPublished({ id: result.id, title });
       setPhoto(undefined);
+      setPriceInput("");
       attempt.current = null;
     } catch (error) {
       setError(error instanceof Error ? error.message : "Publishing did not complete. Try again.");
@@ -222,13 +260,48 @@ export function ListingForm() {
             </label>
             <label className={styles.field}>
               Price in HBAR
-              <input name="price" inputMode="decimal" placeholder="0 for Free" maxLength={25} required />
+              <input
+                name="price"
+                inputMode="decimal"
+                placeholder="0 for Free"
+                maxLength={25}
+                required
+                value={priceInput}
+                onChange={event => setPriceInput(event.target.value)}
+              />
             </label>
           </div>
           <label className={styles.field}>
             Pickup area
             <input name="pickup_area" placeholder="Neighborhood or district" maxLength={100} required />
           </label>
+          {paid && (
+            <section className={styles.checkoutStep} aria-label="Payout wallet">
+              <h2 className={styles.field}>Payout wallet</h2>
+              {payout ? (
+                <p role="status">
+                  Verified {payout.slice(0, 6)}…{payout.slice(-4)}. This wallet needs Testnet HBAR for claim fees.
+                </p>
+              ) : walletEnabled ? (
+                <>
+                  <p>Connect and verify your wallet to receive payment. Verification costs no HBAR.</p>
+                  <WalletConnection buttonClassName={styles.secondary} />
+                  {connected && (
+                    <button
+                      className={styles.secondary}
+                      type="button"
+                      disabled={verifyingPayout}
+                      onClick={() => void verifyPayoutWallet()}
+                    >
+                      {verifyingPayout ? "Waiting for wallet…" : "Verify payout wallet"}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p>Wallet verification is unavailable on this deployment.</p>
+              )}
+            </section>
+          )}
           <details className={styles.details}>
             <summary>Item story and seller settings</summary>
             <label className={styles.field}>
@@ -249,7 +322,7 @@ export function ListingForm() {
               {error}
             </p>
           )}
-          <button className={styles.primary} type="submit" disabled={preparingPhoto || publishing}>
+          <button className={styles.primary} type="submit" disabled={preparingPhoto || publishing || (paid && !payout)}>
             {publishing ? "Publishing…" : "Publish listing"}
           </button>
         </section>

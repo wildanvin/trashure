@@ -8,7 +8,7 @@ import type { DiscoveryPlan } from "~~/lib/discovery";
 import { formatHbar, parseHbar } from "~~/lib/marketplace";
 import { marketplaceSession } from "~~/lib/marketplace-session";
 
-export function GoalDiscovery() {
+export function GoalDiscovery({ canFund }: { canFund: boolean }) {
   const busy = useRef(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -112,6 +112,14 @@ export function GoalDiscovery() {
               {plan.missing.length > 0 && (
                 <p>
                   <strong>Still needed</strong> {plan.missing.join(", ")}.
+                  {canFund && (
+                    <Link
+                      className={styles.listingLink}
+                      href={`/get?${new URLSearchParams({ need: plan.missing[0] })}#funded-requests`}
+                    >
+                      Fund a request for {plan.missing[0]}
+                    </Link>
+                  )}
                 </p>
               )}
               {plan.kind === "assembly" && <p>Check dimensions and stability before assembling.</p>}
