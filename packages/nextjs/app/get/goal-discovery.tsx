@@ -3,16 +3,31 @@
 import { type FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "../marketplace.module.css";
+import { BuildIllustration } from "./build-illustration";
+import { BuildPackCheckout } from "./build-pack-checkout";
+import { BuildSketchFigure } from "./build-sketch";
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
 import type { DiscoveryPlan } from "~~/lib/discovery";
 import { formatHbar, parseHbar } from "~~/lib/marketplace";
 import { marketplaceSession } from "~~/lib/marketplace-session";
 
+const exampleBudget = "0.006";
+
 export function GoalDiscovery({ canFund }: { canFund: boolean }) {
   const busy = useRef(false);
+  const goalInput = useRef<HTMLTextAreaElement>(null);
+  const budgetInput = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [plans, setPlans] = useState<DiscoveryPlan[]>();
+
+  function tryExample() {
+    if (!goalInput.current || !budgetInput.current) return;
+    goalInput.current.value =
+      "Invent a tiny tabletop seed-starting and seed-packet station I can move. I want to reuse surprising objects, with a way to sort seeds and catch drips.";
+    budgetInput.current.value = exampleBudget;
+    goalInput.current.focus();
+  }
 
   async function discover(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,26 +68,48 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       <form onSubmit={discover} aria-busy={loading}>
         <fieldset disabled={loading} className={`${styles.discoveryFields} ${styles.formFields}`}>
           <label className={styles.field}>
-            What do you need?
-            <textarea name="goal" placeholder="I need a desk for a small room." rows={2} maxLength={500} required />
+            Tell Getty your goal
+            <textarea
+              name="goal"
+              ref={goalInput}
+              placeholder="A seed-starting station for my windowsill…"
+              rows={2}
+              maxLength={500}
+              required
+            />
           </label>
           <div className={styles.discoveryControls}>
             <label className={styles.field}>
-              Maximum budget in HBAR
-              <input name="budget" inputMode="decimal" placeholder="300" maxLength={25} required />
+              Budget in HBAR
+              <input
+                name="budget"
+                ref={budgetInput}
+                inputMode="decimal"
+                placeholder={exampleBudget}
+                maxLength={25}
+                required
+              />
             </label>
             <label className={styles.assembly}>
-              <input name="assembly" type="checkbox" /> Include DIY options
+              <input name="assembly" type="checkbox" defaultChecked /> Include DIY builds
             </label>
           </div>
-          <button className={styles.primary} type="submit">
-            {loading ? "Finding options…" : "Find options"}
-          </button>
+          <div className={styles.gettyActions}>
+            <button className={styles.primary} type="submit">
+              {loading ? "Getty is planning…" : "Ask Getty"}
+            </button>
+            <button className={styles.textButton} type="button" onClick={tryExample}>
+              Try an example
+            </button>
+          </div>
         </fieldset>
       </form>
+      <a href="#local-finds" className={styles.browseLink}>
+        Browse local finds
+      </a>
       {loading && (
         <p className={styles.discoveryMessage} role="status">
-          Checking published listings against your goal and budget.
+          Looking for parts that can work together within your budget.
         </p>
       )}
       {error && (
@@ -87,20 +124,24 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       )}
       {plans && plans.length > 0 && (
         <section className={styles.options} aria-label="Buyer Agent options" aria-live="polite">
-          <h2>Buyer Agent options</h2>
+          <h2>Getty’s plans</h2>
           {plans.map(plan => (
-            <article className={styles.option} key={`${plan.kind}:${plan.items.map(item => item.id).join(",")}`}>
+            <article
+              className={styles.option}
+              key={`${plan.kind}:${plan.idea ?? ""}:${plan.items.map(item => item.id).join(",")}`}
+            >
               <div className={styles.optionHeading}>
-                <h3>{plan.kind === "complete" ? "Ready-made" : "Build from parts"}</h3>
+                <h3>{plan.idea || (plan.kind === "complete" ? "Ready-made" : "Build from parts")}</h3>
                 <span>
                   <small>Listed total</small>
                   {formatHbar(plan.total)}
                 </span>
               </div>
               <ul>
-                {plan.items.map(item => (
+                {plan.items.map((item, index) => (
                   <li key={item.id}>
                     <Link href={`/get?listing=${item.id}`}>
+                      {plan.kind === "assembly" && <span className={styles.partKey}>{index + 1}</span>}
                       <span>{item.title}</span>
                       <ArrowUpRightIcon aria-hidden="true" />
                     </Link>
@@ -109,20 +150,68 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
                   </li>
                 ))}
               </ul>
-              {plan.missing.length > 0 && (
-                <p>
-                  <strong>Still needed</strong> {plan.missing.join(", ")}.
-                  {canFund && (
-                    <Link
-                      className={styles.listingLink}
-                      href={`/get?${new URLSearchParams({ need: plan.missing[0] })}#funded-requests`}
-                    >
-                      Fund a request for {plan.missing[0]}
-                    </Link>
+              {canFund && plan.kind === "assembly" && (
+                <div className={styles.packAction}>
+                  <BuildPackCheckout plan={plan} />
+                </div>
+              )}
+              {plan.steps?.length > 0 && (
+                <div className={styles.buildNotes}>
+                  <h4>Build it step by step</h4>
+                  <BuildIllustration plan={plan} />
+                  <ol className={styles.buildSteps}>
+                    {plan.steps.map((step, index) => (
+                      <li key={`${index}:${step}`}>
+                        <p>{step}</p>
+                      </li>
+                    ))}
+                  </ol>
+                  {plan.sketches?.some(Boolean) && (
+                    <details className={styles.sketchDetails}>
+                      <summary>Numbered diagrams</summary>
+                      <ol className={styles.buildSteps}>
+                        {plan.sketches.map(
+                          (sketch, index) =>
+                            sketch && (
+                              <li key={index} value={index + 1}>
+                                <BuildSketchFigure sketch={sketch} items={plan.items} />
+                              </li>
+                            ),
+                        )}
+                      </ol>
+                    </details>
                   )}
+                </div>
+              )}
+              {plan.tools?.length > 0 && (
+                <p>
+                  <strong>Tools</strong> {plan.tools.join(", ")}
                 </p>
               )}
-              {plan.kind === "assembly" && <p>Check dimensions and stability before assembling.</p>}
+              {plan.missing.length > 0 && (
+                <div className={styles.buildNotes}>
+                  <h4>Still needed</h4>
+                  {canFund ? (
+                    plan.missing.map(item => (
+                      <Link
+                        key={item}
+                        className={styles.listingLink}
+                        href={`/get?${new URLSearchParams({ need: item })}#funded-requests`}
+                      >
+                        Fund a request for {item}
+                      </Link>
+                    ))
+                  ) : (
+                    <p>{plan.missing.join(", ")}</p>
+                  )}
+                </div>
+              )}
+              {plan.kind === "assembly" && (
+                <p>
+                  <strong>Check before building</strong>{" "}
+                  {plan.checks?.length ? plan.checks.join(" ") : "Check dimensions and stability before assembling."}
+                </p>
+              )}
             </article>
           ))}
         </section>

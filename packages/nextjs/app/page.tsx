@@ -1,23 +1,23 @@
+import { AgentIntro } from "./agent-intro";
 import { FundingSurface, fundingUiConfig } from "./funding-surface";
 import { ListingForm } from "./listing-form";
 import { MarketplaceShell } from "./marketplace-shell";
 import styles from "./marketplace.module.css";
 import { NegotiationActivity } from "./negotiation-activity";
+import { PickupInbox } from "./pickup-inbox";
 
 export default function Home() {
   return (
     <MarketplaceShell active="sell">
-      <div className={styles.sellHeading}>
-        <div className={styles.intro}>
-          <h1>List an item.</h1>
-          <p>Add a photo, set a price, and let your Seller Agent handle offers.</p>
-        </div>
-        <a href="#funded-requests" className={styles.secondary}>
-          Orders &amp; payouts
-        </a>
+      <section className={styles.studio} aria-label="Sell with Selly">
+        <AgentIntro agent="selly" />
+        <ListingForm walletEnabled={fundingUiConfig()?.walletEnabled ?? false} />
+      </section>
+      <div className={styles.sectionHeading}>
+        <h2>Your selling activity</h2>
       </div>
-      <ListingForm walletEnabled={fundingUiConfig()?.walletEnabled ?? false} />
       <FundingSurface side="sell" />
+      <PickupInbox side="sell" />
       <NegotiationActivity />
     </MarketplaceShell>
   );

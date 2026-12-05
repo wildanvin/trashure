@@ -43,17 +43,26 @@ No Collections table in MVP.
 
 ## Sell and Get
 
-The first listing flow uses one optional photo per item.
-The listing row and seller settings are written together
-by `publish_listing`. The public listing columns contain
+Each listing supports a cover photo and up to three additional angles.
+The listing, gallery count and seller settings are written together
+by `publish_listing_with_gallery`. Older clients can use `publish_listing`.
+The public listing columns contain
 the item details and asking price. The owner-only table
 holds the minimum and instructions. Search uses the
 published title, description and pickup area.
 
 The `listing-photos` bucket is private. Guests can read
-photos linked to published listings. Owners can retry an
+photos declared on published listings. Owners can retry an
 unpublished upload. The app re-encodes uploaded photos
-as WebP before storing them.
+as WebP before storing them. The original cover key remains
+`<listing-id>.webp` and subsequent photo keys use `-2`, `-3` or `-4`.
+
+Pickup threads and messages live in the private schema. A free hold
+gets its own thread, and a replacement hold cannot access previous
+messages. A funded order gets a thread when its escrow receipt is
+recorded. The participant RPCs derive identity from Supabase and use
+proposal versions when accepting a time. Read timestamps provide
+in-app notifications. The records hold scheduling information only.
 
 ## Rules
 

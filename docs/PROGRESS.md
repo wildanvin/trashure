@@ -391,5 +391,150 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
   allowed free listings, and enabled paid publishing with a simulated
   previously verified wallet. The actual 0.005 HBAR claim is pending.
 
+## Phase 5 direct purchases and project planning — 2026-12-05
+
+- Removed agent negotiation from buying an individual listing. A paid
+  purchase uses the posted price and creates a temporary inventory hold.
+  The buyer’s final approval queues the reserve for escrow. A free item
+  can be reserved for pickup without a wallet. Existing escrow orders
+  remain available in the buyer and seller order panels.
+- Applied `20261205052243_direct_listing_buy.sql` to Trashure. Rollback
+  tests covered price mismatch, duplicate checkout, competing buyers,
+  cancellation, free pickup, posted-price reserve-to-escrow enqueue, and
+  legacy agent holds. Type checking and lint passed.
+- Refocused the Buyer Agent on projects. It proposes combinations of real
+  listings, explains part roles, suggests assembly steps and tools, and
+  identifies missing materials. The server rechecks listing availability
+  and total prices. Agents still negotiate when a seller matches a funded
+  request for a missing item. [Updated flow diagrams](FLOWS.md)
+- Deployed `dpl_6ddEhukoYKZFLdaYPy1PzwoDdsLC`. At 390 CSS pixels, the
+  public site showed the direct Buy action and wallet-free pickup. A real
+  Nous run under a 75 HBAR budget proposed the reclaimed pine tabletop
+  and wooden trestles for 60 HBAR, with three assembly steps and optional
+  fasteners. The browser check made no new purchase on Testnet.
+
+## Phase 5 Getty and Selly redesign — 2026-12-05
+
+- Sell opens with Selly and guides sellers through a photo, details and
+  review. Questions about the item adapt to its title. Getty leads Get
+  with a project brief and an editable 75 HBAR reading-corner example.
+  [Design system and mascot artwork](DESIGN.md)
+- Published six clearly marked demo listings in Quito using the existing
+  seller flow, with generated object photos and a combined price of 62
+  HBAR. The existing fixtures also remain available. This design pass
+  used the existing text-only Nous integration and escrow flow.
+- `npm run next:check-types`, `npm run next:lint -- --max-warnings=0`,
+  and `git diff --check` passed. Chromium review at 320 × 740, 390 × 844
+  and 1366 × 900 checked for overflow and keyboard skip navigation. At
+  390 × 844 it also checked photo preview, title prompts, listing review
+  and Getty’s example. Real-phone rehearsal is with the project owner.
+- Vercel deployment `dpl_6g99JHfkuSTjS3NdXhUp4X2k2w6q` reached `READY`.
+  Public Sell and Get pages served the redesigned headings, both mascot
+  assets and the demo inventory. [Public Get page](https://trashure-nine.vercel.app/get)
+
+### Demo pricing and wallet access — 2026-12-05
+
+- Repriced the six staged items in Trashure to 0.001 HBAR each after
+  checking for active holds and funded orders. Verified all six prices
+  in Supabase. Getty’s reading-corner example now budgets 0.006 HBAR.
+- Replaced the static network label with the optional RainbowKit wallet
+  picker on Sell and Get. Type checking and lint passed. Vercel deployed
+  `dpl_HaChgUFeGmSgiygw2JMXNm1JHRKX` to the public hostname.
+- Checked public Sell and Get in Chromium at 320, 390 and 1366 pixels.
+  At 390 pixels, opened and dismissed the picker and verified the demo
+  price and Getty’s example budget.
+- The authenticated Nous model catalog lists the configured DeepSeek
+  model as text-only and Qwen3-VL models as image-capable. Selly can use
+  a dedicated vision model once the photo request is wired up.
+
+### Selly photo drafts and illustrated Getty builds — 2026-12-05
+
+- Selly uses Qwen3-VL 235B through Nous to draft a title and visible
+  features from a selected photo and ask one relevant question. Verified
+  that a sample lamp photo produces a lamp title and asks whether it
+  turns on. Sellers can edit the draft or supply details themselves.
+- Getty uses Gemini 3.5 Flash through Nous for its creative planning pass,
+  with the default Nous model as a fallback. The server checks current
+  listing IDs and integer tinybar totals. It validates the drawing
+  shapes and their listing references before rendering numbered sketches.
+- Published ten new labeled demo listings with generated photos through
+  the existing seller flow. Each costs 0.001 HBAR. All ten photo URLs
+  returned 200. Getty’s example is now a portable seed-starting station.
+  The live-inventory API rehearsal returned two 0.004 HBAR builds with
+  four and three sketches. One used a wire dish rack as a seed-packet file
+  and a birch turntable under a steel drip tray.
+- Type checking, lint and `git diff --check` passed. The photo and plan
+  rehearsals did not publish an order or send a Hedera transaction.
+- Vercel deployment `dpl_2YooxgWqgcBgDACeUUhNRA1QbNkc` is live. At
+  390 × 844, Selly’s draft was editable and Getty’s live example returned
+  a rotating seed station and a portable basket caddy. Each listed four
+  parts totaling 0.004 HBAR and rendered four numbered sketches.
+
+### Getty build checkout and generated illustrations — 2026-12-05
+
+- Gave the title the full width of each Getty plan and moved the listed
+  total below it on one line.
+- **Get this build** prepares the listed purchases in one checkout.
+  Buyers can set a separate cap for each missing item they want Getty
+  to request. The buyer funds one vault and approves the total and
+  per-order cap. The existing worker processes each part separately.
+  Free parts use pickup holds. Collection and refunds stay per order.
+- Applied `20261205071827_build_pack_checkout.sql` to Trashure. A
+  rollback-only test covered stale pricing, two paid listings, one
+  funded missing item, one free pickup, session isolation, duplicate
+  submissions and cancelling a draft. The test signed no transactions.
+- **Illustrate this build** uses Nano Banana 2.1 through Nous. It draws
+  from the published listing photos and Getty’s written steps. The
+  generated guide sits alongside the existing numbered diagrams.
+- Type checking, lint and all 25 Hardhat protocol tests passed. A
+  production browser check generated an illustration at 320 CSS pixels,
+  verified the review total, and prepared and cancelled a real pack
+  draft. Funding and pickup still need a live wallet rehearsal.
+- Final Vercel deployment `dpl_6W5NRXJ1Ua4DC8vyxXRErJ5vLQUF` is live.
+  Browser checks at 320, 390 and 1366 CSS pixels confirmed the full-width
+  title, single-line total and absence of horizontal overflow.
+
+### Photographic build previews, photo galleries and selling activity — 2026-12-05
+
+- Getty uses Nano Banana Pro through Nous for separate finished-build
+  and step-by-step photographic previews. The model receives the
+  published photos, extra angles when available, and the written steps.
+  Checked both generated views in the live browser at 390 CSS pixels.
+- New listings support a cover photo and up to three additional angles.
+  Applied `20261205203603_listing_photo_galleries.sql` to Trashure.
+  Rollback tests verified that undeclared and withdrawn photos are
+  hidden, missing photos block publication, and older clients can
+  still publish. The hosted browser uploaded a three-photo gallery.
+- Sell separates payout balance, orders and open buyer requests.
+  Individually expandable cards show order status, value and receipts.
+  Negotiations show the outcome, time and any agreed amount, with
+  transcripts inside. A mobile check verified card expansion and the
+  collected status from an existing Hedera receipt.
+- Type checking, lint and `git diff --check` passed. This release sent
+  no wallet transactions.
+- Vercel `dpl_3uzPtViTLyFWDWQecpkeTT7AUb5Z` is live. All three
+  gallery views opened on the public URL at 320 and 390 CSS pixels.
+  The temporary gallery fixture was withdrawn after verification.
+
+### Private pickup coordination and catalog filters — 2026-12-05
+
+- Free holds and confirmed paid escrows open private buyer-seller threads.
+  Sellers propose the pickup point and time. Buyers accept or request a
+  change, then travel to the pickup point. Free collection withdraws the
+  listing and paid collection still uses the existing Hedera action.
+- Getty shows in-app pickup updates, ready parts and agreed times for a
+  build pack. Get supports pickup area, maximum price, condition, free
+  listings and price sorting before the catalog result limit.
+- Applied `20261205211333_private_pickup_threads.sql` to Trashure. A
+  rollback test verified message visibility, retries, seller authority,
+  stale proposal rejection, hold extension and replacement, and the paid
+  contract deadline. Type checking, lint and `git diff --check` passed.
+- Vercel `dpl_4kzbqY4okj4BJmvdXdVLs54u2Gnw` is live. A 390-pixel mobile
+  browser rehearsal used separate buyer and seller sessions to coordinate
+  a two-item free pack. Verified third-party rejection, private messages,
+  proposing and accepting a pickup, collection and release. Filters passed
+  at 320 pixels. The temporary fixtures were withdrawn. The rehearsal
+  signed no Hedera transactions.
+
 Record exact commands, test results, blockers and next
 actions here after each milestone.

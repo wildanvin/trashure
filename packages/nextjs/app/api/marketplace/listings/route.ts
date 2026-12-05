@@ -2,7 +2,10 @@ import sharp from "sharp";
 import {
   conditions,
   listingIdPattern,
+  listingPhotoKey,
   marketplaceClient,
+  maxGallerySize,
+  maxListingPhotos,
   maxPhotoSize,
   parseHbar,
   photoBucket,
@@ -17,8 +20,8 @@ function failure(error: string, status: number) {
 export async function POST(request: Request) {
   const token = request.headers.get("authorization")?.match(/^Bearer ([\w.-]+)$/)?.[1];
   if (!token) return failure("Your session expired. Try publishing again.", 401);
-  if (Number(request.headers.get("content-length")) > maxPhotoSize + 16_384) {
-    return failure("Choose a smaller photo and try again.", 413);
+  if (Number(request.headers.get("content-length")) > maxGallerySize + 16_384) {
+    return failure("Choose smaller photos and try again.", 413);
   }
 
   try {
@@ -45,7 +48,7 @@ export async function POST(request: Request) {
     const price = parseHbar(field("price"));
     const minimumText = field("minimum");
     const minimum = minimumText ? parseHbar(minimumText) : null;
-    const photo = form.get("photo");
+    const photos = form.getAll("photo");
 
     if (
       !listingIdPattern.test(id) ||
@@ -81,37 +84,45 @@ export async function POST(request: Request) {
       if (!data?.wallet) return failure("Verify a payout wallet to publish a paid listing.", 409);
     }
 
-    if (photo !== null) {
-      if (!(photo instanceof File) || !photo.size || photo.size > maxPhotoSize) {
-        return failure("Choose a photo under 3 MB and try again.", 413);
-      }
-      let image: Buffer;
+    if (
+      photos.length > maxListingPhotos ||
+      !photos.every((photo): photo is File => photo instanceof File && photo.size > 0 && photo.size <= maxPhotoSize)
+    ) {
+      return failure("Choose up to four photos under 3 MB each.", 413);
+    }
+    if (photos.reduce((bytes, photo) => bytes + photo.size, 0) > maxGallerySize)
+      return failure("Choose smaller photos and try again.", 413);
+
+    const images: Buffer[] = [];
+    for (const photo of photos) {
       try {
         const input = sharp(await photo.arrayBuffer(), { limitInputPixels: 16_000_000 });
         const { format, pages } = await input.metadata();
         if (!format || !["jpeg", "png", "webp"].includes(format) || (pages ?? 1) > 1) {
           return failure("Choose a JPEG, PNG or WebP photo.", 400);
         }
-        image = await input
+        const image = await input
           .rotate()
           .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
           .webp({ quality: 82 })
           .toBuffer();
+        images.push(image);
       } catch {
         return failure("That photo could not be read. Choose another one.", 400);
       }
-
-      const { error } = await supabase.storage.from(photoBucket).upload(`${id}.webp`, image, {
+    }
+    for (const [index, image] of images.entries()) {
+      const { error } = await supabase.storage.from(photoBucket).upload(listingPhotoKey(id, index + 1), image, {
         contentType: "image/webp",
         upsert: true,
       });
       if (error) {
         if (await previousPublication()) return Response.json({ id });
-        return failure("The photo could not be uploaded. Try publishing again.", 503);
+        return failure("A photo could not be uploaded. Try publishing again.", 503);
       }
     }
 
-    const { error } = await supabase.rpc("publish_listing", {
+    const { error } = await supabase.rpc("publish_listing_with_gallery", {
       listing_id: id,
       listing_title: title,
       listing_description: description,
@@ -119,7 +130,7 @@ export async function POST(request: Request) {
       listing_pickup_area: pickupArea,
       listing_price: price,
       listing_lore: lore || null,
-      listing_has_photo: photo !== null,
+      listing_photo_count: photos.length,
       seller_minimum: minimum,
       seller_instructions: instructions || null,
     });

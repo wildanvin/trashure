@@ -3,7 +3,7 @@ import { nousConfigured } from "~~/lib/agents/nous";
 import { type PublicListing, marketplaceClient, parseHbar } from "~~/lib/marketplace";
 
 export const runtime = "nodejs";
-export const maxDuration = 45;
+export const maxDuration = 60;
 
 function failure(error: string, status: number) {
   return Response.json({ error }, { status });
@@ -22,8 +22,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(38_000)]);
-    const { data, error } = await buyerInventory(budget, signal).limit(12);
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(52_000)]);
+    const { data, error } = await buyerInventory(budget, signal).limit(24);
     if (error) throw new Error("Inventory check failed");
     if (!data?.length) return Response.json({ plans: [] });
     if (!nousConfigured()) return failure("Buyer discovery is unavailable. You can still search the listings.", 503);

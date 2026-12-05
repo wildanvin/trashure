@@ -62,7 +62,8 @@ and instructions. AI must not invent the item's history.
 - Discover complete products and creative combinations.
 - Compare alternatives, costs, effort and suitability.
 - Show missing resources and assembly instructions.
-- Negotiate with independent Seller Agents.
+- Buy listed items at the posted price, or reserve free items for pickup.
+- Let agents negotiate once a seller matches a funded request.
 - Publish funded requests for missing components.
 - Execute authorized orders.
 - Ask for human intervention only when necessary.

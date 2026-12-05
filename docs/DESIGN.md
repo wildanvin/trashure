@@ -1,36 +1,79 @@
 # Mobile-first Design
 
-Minimalist, welcoming, creative and practical.
-Earthy accents, neutral backgrounds, generous whitespace.
-Avoid cryptocurrency dashboards and complicated navigation.
-Visual identity remains a proposal.
+Trashure takes the visual language of a sunlit reuse catalog into
+a mobile-first marketplace. Object photography gives each listing
+its personality. Getty and Selly guide the two main tasks.
+
+## Visual system
+
+- Paper `#F7F5EE`, forest ink `#192B23`, moss `#335842`, pear
+  `#E4E9B4`, and a warmer photo area for Sell.
+- Instrument Serif for editorial headings and DM Sans for inputs,
+  navigation and supporting copy. Both fonts are bundled locally.
+- Design at 390 × 844 CSS pixels first. Use an 8 px spacing rhythm,
+  48 px primary touch targets, thin borders, and 12–16 px corners.
+- Keep the most important action in reach. Use brief reveals and
+  respect reduced-motion preferences. Let photos and type establish
+  hierarchy without decorative card grids.
 
 ## Sell
 
-Headline: What do you want to sell?
-Large camera/gallery upload control.
-Photo preview, retake and text fallback.
-Title, description, condition, HBAR price or Free.
-Optional lore and dimensions.
-Natural-language selling instructions.
-Explicit minimum price, deadline and giveaway permission.
-Contextual listings and negotiation activity.
+**What do you want to sell?** Selly leads a three-step walkthrough.
+Take or select up to four photos, choose a cover, answer a few questions,
+then review and publish. **Ask Selly to draft** sends the cover to Nous
+for a suggested title, description and one follow-up
+question. The seller can instead add details manually, with prompts
+that adapt to the title. The seller confirms the listing facts. Paid
+listings require a verified payout wallet.
 
 ## Get
 
-Headline: What do you want to get?
-Prominent natural-language goal input.
-HBAR budget and DIY willingness.
-Creative plan, alternatives, cost and missing resources.
-Readable agent negotiation and activity.
-Just-in-time external wallet authorization.
-Funded requests, order status and HashScan links.
-Buyer collection confirmation.
+**What do you want to get?** Getty starts with a goal, a budget, and
+the option to include DIY builds. **Try an example** fills in a portable
+seed-starting station at 0.006 HBAR. Getty's plans show real parts, costs,
+checks and missing items. Step-by-step sketches number the shapes to
+match the parts list. **Generate photo previews** uses Nano Banana Pro
+through Nous for a finished-build photo and an assembly photo sequence.
+Both use published listing photos and the written steps. **Get this build**
+opens checkout for the listed parts and offers separate budget inputs for
+missing items. The photo-led catalog and direct buying are below the planner.
+Catalog filters include pickup area, maximum HBAR price, free items,
+condition and sort order. The selected filters stay in the URL.
 
 ## Navigation
 
-Only two primary destinations: Sell and Get.
-Wallet, history and activity available contextually.
+Sell and Get are the two primary destinations. Both have an optional
+Connect wallet button in the header. Orders and payment actions appear
+where needed. Shared UI includes the agent introduction, action buttons,
+listing tiles and order disclosures.
+
+Selling activity separates the claimable payout balance, the seller’s
+orders, and open buyer requests. Each order and negotiation shows its
+title and status while collapsed. Expand a row to see its receipts,
+actions or offer history.
+Pickup threads give sellers the time and meeting-point fields and give
+buyers the options to accept or request a change. Getty’s pickup summary
+surfaces unread updates and agreed times across a build pack.
+
+## Art direction and sample inventory
+
+The built-in image generator made the two original mascots. Getty is a
+pear-green clay seed holding a magnifier, and Selly is a terracotta clay
+mushroom holding a blank price tag. Both have matte textures, simple
+dot eyes and transparent backgrounds. Their WebP assets live in
+`packages/nextjs/public/studio/`.
+
+The six demo listings use individual, photo-real images of an oak cabinet
+door, pine crates, a sage clamp lamp, a bouclé cushion, a birch stool,
+and a dark green wire basket. The prompts used soft side light, chalk
+plaster and worn wood in the style of a Scandinavian reuse catalog.
+The listings are marked as demo inventory with illustrative photos.
+
+Ten more demo listings use generated photographs of low trestles, a
+pegboard, steel tray, cork roll, wooden turntable, canvas organizer,
+wire dish rack, terracotta pots, handled board and dowel. The photos
+use the same secondhand catalog lighting and are served through listing
+storage. All ten are marked as demo inventory at 0.001 HBAR each.
 
 ## Mobile acceptance
 

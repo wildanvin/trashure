@@ -2,7 +2,17 @@ import { createClient } from "@supabase/supabase-js";
 
 export const photoBucket = "listing-photos";
 export const maxPhotoSize = 3 * 1024 * 1024;
+export const maxListingPhotos = 4;
+export const maxGallerySize = 4 * 1024 * 1024;
 export const listingIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export function listingPhotoKey(id: string, number: number) {
+  return `${id}${number === 1 ? "" : `-${number}`}.webp`;
+}
+
+export function listingPhotoUrl(id: string, number = 1) {
+  return `/api/marketplace/photos/${id}${number === 1 ? "" : `?view=${number}`}`;
+}
 export const conditions = {
   like_new: "Like new",
   good: "Good",
@@ -10,7 +20,8 @@ export const conditions = {
   for_parts: "For parts",
 } as const;
 
-export const publicListingFields = "id,title,description,condition,asking_price_tinybar,pickup_area,lore,photo_path";
+export const publicListingFields =
+  "id,title,description,condition,asking_price_tinybar,pickup_area,lore,photo_path,extra_photo_count";
 
 export type PublicListing = {
   id: string;
@@ -21,6 +32,7 @@ export type PublicListing = {
   pickup_area: string;
   lore: string | null;
   photo_path: string | null;
+  extra_photo_count: number;
 };
 
 export function marketplaceClient(token?: string) {

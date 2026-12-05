@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ActivityStatus } from "./activity-card";
 import styles from "./marketplace.module.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -152,20 +153,24 @@ function useSettlementWrite(
 
 export function OrderSettlement({
   requestId,
+  packId,
   escrowHash,
   buyerWallet,
   expectedAmount,
   walletEnabled,
+  onStatusChange,
 }: {
   requestId: string;
+  packId?: string;
   escrowHash: string;
   buyerWallet: Address | null;
   expectedAmount: string | null;
   walletEnabled: boolean;
+  onStatusChange?: (id: string, status: ActivityStatus) => void;
 }) {
   const ledger = usePublicClient({ chainId: fundingChain.id });
   const source = useQuery({
-    queryKey: [settlementKey, "conversion", escrowHash, requestId, buyerWallet, expectedAmount],
+    queryKey: [settlementKey, "conversion", escrowHash, requestId, packId, buyerWallet, expectedAmount],
     enabled: Boolean(ledger && validHash(escrowHash)),
     queryFn: async () => {
       const receipt = await ledger!.getTransactionReceipt({ hash: escrowHash as Hex });
@@ -185,7 +190,7 @@ export function OrderSettlement({
         throw new Error("Invalid escrow receipt");
       }
       if (buyerWallet) {
-        const ids = fundedRequestIds(requestId, buyerWallet);
+        const ids = fundedRequestIds(requestId, buyerWallet, packId);
         if (
           converted.args.orderId !== ids.orderId ||
           converted.args.projectId !== ids.projectId ||
@@ -229,6 +234,17 @@ export function OrderSettlement({
     },
     staleTime: Infinity,
   });
+
+  const orderState = order.data;
+  const stateUnavailable = source.isError || order.isError;
+  useEffect(() => {
+    if (!onStatusChange) return;
+    if (stateUnavailable) onStatusChange(requestId, { label: "Status unavailable" });
+    else if (orderState?.status === 2) onStatusChange(requestId, { label: "Collected", tone: "success" });
+    else if (orderState?.status === 3) onStatusChange(requestId, { label: "Refunded" });
+    else if (orderState?.expired) onStatusChange(requestId, { label: "Pickup expired" });
+    else if (orderState) onStatusChange(requestId, { label: "Awaiting pickup", tone: "active" });
+  }, [onStatusChange, orderState, requestId, stateUnavailable]);
 
   if (source.isError || order.isError) return <p role="status">Hedera order status is temporarily unavailable.</p>;
   if (!order.data || !conversion) return <p role="status">Checking escrow on Hedera…</p>;
@@ -348,16 +364,20 @@ export function SellerClaims({ wallet, enabled }: { wallet: Address; enabled: bo
   );
   const amount = balance.data ?? 0n;
   return (
-    <section className={styles.negotiations} aria-label="Seller payments">
-      <h3>Seller payments</h3>
+    <section className={styles.payoutCard} aria-label="Seller payouts">
+      <h3>Payout balance</h3>
       <p>
-        {balance.isError
-          ? "The payout balance is temporarily unavailable."
-          : balance.isPending
-            ? "Checking payouts on Hedera…"
-            : amount === 0n
-              ? "No HBAR ready to claim."
-              : `${formatHbar(amount)} ready to claim.`}
+        {balance.isError ? (
+          "The payout balance is temporarily unavailable."
+        ) : balance.isPending ? (
+          "Checking payouts on Hedera…"
+        ) : amount === 0n ? (
+          "No HBAR ready to claim."
+        ) : (
+          <>
+            <strong>{formatHbar(amount)}</strong> ready to claim
+          </>
+        )}
       </p>
       {amount > 0n && enabled && !connected && <p>Connect the verified payout wallet on Hedera Testnet.</p>}
       {amount > 0n && connected && (

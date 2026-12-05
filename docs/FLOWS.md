@@ -10,17 +10,14 @@ flowchart TD
     Sell --> Find[Get: ask the Buyer Agent]
     Find --> Browse
     Find --> Missing[Missing item suggested by the agent]
-    Browse --> Choose[Open a listing and start negotiation]
-    Choose --> Agents[Buyer and Seller Agents exchange offers]
-    Agents --> Free[Free agreement: hold for pickup]
-    Agents --> Paid[Paid agreement: hold at the agreed price]
-    Agents --> Closed[No agreement: browse again]
-    Paid --> Checkout[Buyer opens Checkout on the listing]
+    Browse --> Choose[Open a listing]
+    Choose --> Free[Free item: reserve for pickup]
+    Choose --> Checkout[Paid item: buy at the posted price]
     Missing --> Request[Buyer opens Fund a missing item]
     Checkout --> Reserve[Buyer funds a vault and authorizes a cap]
     Request --> Reserve
     Reserve --> Path{How did this start?}
-    Path -->|Listing checkout| Escrow[Worker moves the agreed price into escrow]
+    Path -->|Direct purchase| Escrow[Worker moves the purchase price into escrow]
     Path -->|Missing item| Match[Seller matches a paid listing to the request]
     Match --> Negotiate[Agents negotiate within the funded budget]
     Negotiate -->|Agreement| Escrow
@@ -31,9 +28,18 @@ flowchart TD
     Refund --> Withdraw[Buyer can withdraw available HBAR]
 ```
 
-- **Buy an existing listing.** The seller verifies a payout wallet before publishing a paid item. Sellers with existing listings can also verify in **Sell → Orders & payouts**. The buyer opens the listing, enters a private limit, and starts negotiation. Once the agents agree, **Checkout** uses the accepted price and the existing hold. The seller can see the order without matching it again.
+- **Buy an existing listing.** The seller verifies a payout wallet before publishing a paid item. The buyer opens the listing, chooses **Buy**, and approves the posted price. Trashure holds the item while the buyer sets up escrow. The seller can see the order in **Sell → Orders & payouts**.
 - **Request a missing item.** From the Buyer Agent’s plan, open the suggested funded request or enter the item under **Get → Orders & funded requests**. Once the reserve confirms, the seller selects an available paid listing and chooses **Have my agent negotiate**. Any difference between the reserved budget and the agreed price returns to the buyer’s available vault balance.
-- **Get a free item.** Open the listing and request pickup. Acceptance creates a temporary hold in Trashure. Free pickup does not use a wallet or escrow.
+- **Get a free item.** Choose **Reserve for free pickup** to create a 30-minute hold and a private thread. The seller proposes the meeting time and place in **Pickup messages**. The buyer accepts or asks for another time, then travels to the seller’s pickup point and marks the item collected. A seller proposal gives the buyer at least two hours to respond. Accepting holds the item through two hours after the agreed time. Before collection either person can release the hold. Free pickup uses neither a wallet nor escrow.
+- **Get a Getty build.** Choose **Get this build** on an assembly plan. Review all listed parts and enter a limit for each missing item you want to request. Trashure checks current prices and holds the paid listings while you set up one vault. Approving the pack queues each purchase at its posted price and publishes the missing-item requests you funded. Free parts get a pickup hold. Each paid order has its own status, pickup confirmation and refund. A missing item still needs a seller match before it becomes an order.
+
+**Arrange pickup** opens the private conversation for a paid order once
+escrow confirms. The seller can propose a time before the existing Hedera
+deadline. Accepting a time is an off-chain scheduling action, and the
+buyer still confirms physical collection on Hedera. Getty’s pickups shows
+new proposals, ready parts and agreed times inside the app. Open a pack
+to see its own pickup checklist and any closely spaced pickups in
+different areas.
 
 The pickup deadline is the time by which the buyer must confirm collection on Hedera. Once the buyer confirms, the seller can claim the payment with the verified payout wallet. That wallet pays its own Testnet transaction fee. If the deadline passes first, the buyer can refund the escrow to the vault.
 
@@ -50,17 +56,23 @@ sequenceDiagram
     actor Seller
     Seller->>App: Publish item and verify payout wallet
     App->>DB: Store listing and verified wallet
-    Buyer->>App: Start negotiation or propose a funded request
+    Buyer->>App: Start a direct purchase or ask the Buyer Agent for a project
+    opt Buyer Agent project
+      App->>Nous: Ask for builds from actual marketplace listings
+      App->>Buyer: Show parts, use, assembly steps and missing materials
+    end
     App->>DB: Record the action and queue work
     DB->>Worker: Wake the appropriate worker
-    Worker->>Nous: Get bounded agent proposals for negotiation
-    Worker->>DB: Validate the action and save the transcript
     Buyer->>H: Sign vault creation, deposit and spending cap
-    Buyer->>App: Fund purchase or publish request
+    Buyer->>App: Approve and buy or publish a missing-item request
     App->>DB: Queue the reserve
     DB->>Worker: Wake the funding worker
     Worker->>H: Reserve HBAR within the approved cap
-    Note over Worker,H: An agreed price is required before escrow conversion
+    opt Funded request for a missing item
+      Seller->>App: Match an available paid listing
+      Worker->>Nous: Get bounded agent proposals for negotiation
+      Worker->>DB: Validate the agreement and save the transcript
+    end
     Worker->>H: Convert the reserve to escrow
     Worker->>DB: Record verified receipt and order state
     Buyer->>H: Confirm physical collection
@@ -74,8 +86,8 @@ Supabase holds marketplace records and durable jobs. The Vercel workers validate
 | What to test | Where to start | What success looks like |
 | --- | --- | --- |
 | Publish with a photo | Sell | The listing opens from Get and shows the photo |
-| Browse and plan | Get search or Ask your Buyer Agent | Results link to real listings and label missing parts |
-| Paid listing checkout | Open a paid listing | The agreed price appears in Checkout, followed by an escrow receipt |
+| Browse and plan | Get search or Plan a project with your Buyer Agent | Builds list actual parts, suggested assembly, and missing materials |
+| Direct purchase | Open a paid listing and choose Buy | The posted price goes into escrow and the receipt appears |
 | Fund a missing item | Get → Orders & funded requests | The seller sees an open request after the reserve confirms |
 | Settle a purchase | Get → Orders & funded requests, then Sell → Orders & payouts | Collection confirms, then the seller sees and claims the payout |
 | Cancel an open funded request | Open its Testnet vault and choose Manage vault | The reserve returns to the buyer’s available HBAR |

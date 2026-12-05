@@ -11,13 +11,14 @@ and slogan.
 
 0:15-0:55
 Open Trashure on phone without signup.
-Photograph object, add description/lore, set instructions
-and publish.
+Photograph an object and tap **Ask Selly to draft**. Answer her
+follow-up question, review the draft and publish.
 
 0:55-1:30
 Use a separate buyer session.
-Describe a desk project with HBAR budget.
-Show AI finding creative uses for real listed resources.
+Try Getty’s seed-starting station example at 0.006 HBAR.
+Show how the listed objects are repurposed, and scroll through the
+numbered sketches and the checks before building.
 
 1:30-2:00
 Connect the buyer wallet and authorize the spending limit.

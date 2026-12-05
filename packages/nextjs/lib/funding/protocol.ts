@@ -46,8 +46,8 @@ const bytes32 = { type: "bytes32" } as const;
 const digest = (value: string) => keccak256(stringToHex(value));
 const deriveId = (subject: Hex, salt: Hex) => keccak256(encodeAbiParameters([bytes32, bytes32], [subject, salt]));
 
-export function fundedRequestIds(id: string, owner: Address) {
-  const projectSalt = digest(`Trashure:project:${id}`);
+export function fundedRequestIds(id: string, owner: Address, packId?: string | null) {
+  const projectSalt = digest(`Trashure:project:${packId ?? id}`);
   const requestSalt = digest(`Trashure:request:${id}`);
   const orderSalt = digest(`Trashure:order:${id}`);
   const projectId = keccak256(encodeAbiParameters([{ type: "address" }, bytes32], [owner, projectSalt]));

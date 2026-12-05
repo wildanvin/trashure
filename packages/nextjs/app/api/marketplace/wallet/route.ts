@@ -55,7 +55,7 @@ export async function POST(request: Request) {
         (item: { id: string; mine: boolean }) => item.id === input.id && item.mine,
       );
       if (!request?.buyerWallet || !isAddress(request.buyerWallet)) return new Response(null, { status: 404 });
-      if (!(await walletOutcome(input.id, request.buyerWallet, input.outcome)))
+      if (!(await walletOutcome(input.id, request.buyerWallet, input.outcome, request.packId)))
         return new Response(null, { status: 409 });
       const recorded = await client.rpc("record_wallet_outcome", {
         p_id: input.id,

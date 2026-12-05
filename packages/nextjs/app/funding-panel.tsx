@@ -1,9 +1,11 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ActivityCard, type ActivityStatus } from "./activity-card";
 import { OrderSettlement, SellerClaims } from "./funding-settlement";
 import styles from "./marketplace.module.css";
+import { NegotiationActivity } from "./negotiation-activity";
 import { WalletConnection } from "./wallet-connection";
 import { type Address, type Hex, encodeFunctionData, isAddressEqual, zeroAddress } from "viem";
 import { useAccount, usePublicClient, useSendTransaction } from "wagmi";
@@ -18,10 +20,11 @@ import {
 } from "~~/lib/funding/protocol";
 import { useWalletLink } from "~~/lib/funding/use-wallet-link";
 import { formatHbar, parseHbar } from "~~/lib/marketplace";
-import { marketplaceBrowserClient, marketplaceSession } from "~~/lib/marketplace-session";
+import { existingMarketplaceSession, marketplaceBrowserClient, marketplaceSession } from "~~/lib/marketplace-session";
 
 type FundingRequest = {
   id: string;
+  packId?: string;
   goal: string;
   budget: string;
   expires: number;
@@ -45,24 +48,36 @@ type FundingRequest = {
   reserveHash: string | null;
   escrowHash: string | null;
 };
-export type ListingPurchase = { listingId: string; negotiationId: string; price: number; canStart: boolean };
+export type ListingPurchase = { listingId: string; price: number };
 type FundingContext = {
   wallet: Address | null;
   listings: { id: string; title: string }[];
   requests: FundingRequest[];
 };
+type BuildPack = {
+  id: string;
+  title: string;
+  budget: string;
+  perOrderCap: string;
+  buyerWallet: Address | null;
+  expires: number;
+  published: boolean;
+  cancelled: boolean;
+  freeCount: number;
+  requests: Pick<FundingRequest, "id" | "state">[];
+};
 
 const stateLabel = {
-  draft: "Set up the testnet vault",
-  funding: "Funding in progress",
-  funded: "Funded request open",
-  negotiating: "Agents are negotiating",
+  draft: "Setup needed",
+  funding: "Funding",
+  funded: "Waiting for a seller",
+  negotiating: "Negotiating",
   escrow_pending: "Confirming escrow",
   escrowed: "In escrow",
-  expired: "Request expired",
-  cancelled: "Request cancelled",
-  failed: "Commitment failed",
-  review: "Awaiting transaction reconciliation",
+  expired: "Expired",
+  cancelled: "Cancelled",
+  failed: "Funding failed",
+  review: "Checking transaction",
 };
 const contract = { address: vaultAddress, abi: vaultAbi } as const;
 
@@ -71,12 +86,16 @@ function VaultSetup({
   executor,
   publish,
   purchase,
+  packCap,
   onRefresh,
 }: {
-  request: FundingRequest & { buyerWallet: Address };
+  request: Pick<FundingRequest, "id" | "packId" | "budget" | "expires" | "state" | "reserveHash" | "escrowHash"> & {
+    buyerWallet: Address;
+  };
   executor: Address;
   publish: () => Promise<unknown>;
   purchase: boolean;
+  packCap?: string;
   onRefresh: () => Promise<void>;
 }) {
   const { address, chainId } = useAccount();
@@ -89,9 +108,10 @@ function VaultSetup({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const budget = BigInt(request.budget);
+  const limit = BigInt(packCap ?? request.budget);
   const approvalExpiry = BigInt(request.expires + 900);
-  const ids = fundedRequestIds(request.id, request.buyerWallet);
-  const storageKey = `trashure:vault-transaction:${request.id}`;
+  const ids = fundedRequestIds(request.id, request.buyerWallet, request.packId);
+  const storageKey = `trashure:vault-transaction:${request.packId ?? request.id}`;
   const connected = address && isAddressEqual(address, request.buyerWallet) && chainId === fundingChain.id;
   const setupExpired = request.expires <= Date.now() / 1000 + 120;
 
@@ -116,7 +136,7 @@ function VaultSetup({
       const agentAuthorized =
         isAddressEqual(authorization[0], executor) &&
         authorization[1] >= budget &&
-        authorization[2] >= budget &&
+        authorization[2] >= limit &&
         authorization[3] >= approvalExpiry;
       setAvailable(project[1]);
       setAuthorized(authorization[0] !== zeroAddress);
@@ -151,7 +171,8 @@ function VaultSetup({
     if ((await ledger.getChainId()) !== fundingChain.id) throw new Error("Switch to Hedera Testnet");
     const hash = await sendTransactionAsync({ to: vaultAddress, data, value, chainId: fundingChain.id });
     localStorage.setItem(storageKey, hash);
-    await ledger.waitForTransactionReceipt({ hash, timeout: 20_000 });
+    const receipt = await ledger.waitForTransactionReceipt({ hash, timeout: 20_000 });
+    return receipt.status === "success";
   }
 
   async function run(action: "setup" | "revoke" | "withdraw" | "release" | "cancel") {
@@ -177,13 +198,14 @@ function VaultSetup({
           (budget - available) * tinybarToRpc,
         );
       } else if (!setupExpired && step === "approve") {
-        await sign(
+        const approved = await sign(
           encodeFunctionData({
             abi: vaultAbi,
             functionName: "authorizeAgent",
-            args: [ids.projectId, executor, budget, budget, approvalExpiry],
+            args: [ids.projectId, executor, budget, limit, approvalExpiry],
           }),
         );
+        if (purchase && approved) await publish();
       } else if (!setupExpired && step === "publish") {
         await publish();
       }
@@ -202,15 +224,29 @@ function VaultSetup({
   const labels = {
     create: "Create testnet vault",
     deposit: available < budget ? `Deposit ${formatHbar(Number(budget - available))}` : "Deposit HBAR",
-    approve: `Authorize up to ${formatHbar(Number(budget))}`,
-    publish: purchase ? `Fund purchase for ${formatHbar(budget)}` : "Publish funded request",
+    approve: packCap
+      ? `Approve pack up to ${formatHbar(budget)}`
+      : purchase
+        ? `Approve & buy for ${formatHbar(budget)}`
+        : `Authorize up to ${formatHbar(budget)}`,
+    publish: packCap
+      ? "Submit build pack"
+      : purchase
+        ? `Fund purchase for ${formatHbar(budget)}`
+        : "Publish funded request",
   };
   const explanations = {
-    create: "Set up a vault for this order.",
+    create: packCap ? "Create one vault for the entire build." : "Set up a vault for this order.",
     deposit: "Move the purchase budget into your vault.",
-    approve: "Let the worker spend up to this amount on this request.",
+    approve: purchase
+      ? packCap
+        ? "Authorize Getty to submit the listed purchases and any missing-item requests you selected."
+        : "Approve the posted price so Trashure can put it into escrow."
+      : "Let the worker spend up to this amount on this request.",
     publish: purchase
-      ? "Move the agreed amount into escrow for pickup."
+      ? packCap
+        ? "Queue each part separately within the shared limit."
+        : "Move the agreed amount into escrow for pickup."
       : "Reserve the budget and show this request to sellers.",
   };
   if (!connected) return <p>Connect the request’s wallet on Hedera Testnet.</p>;
@@ -236,12 +272,12 @@ function VaultSetup({
           <button className={styles.secondary} disabled={pending} type="button" onClick={() => void refresh()}>
             Check vault
           </button>
-          {authorized && (
+          {authorized && !request.packId && (
             <button className={styles.secondary} disabled={pending} type="button" onClick={() => void run("revoke")}>
               Revoke agent
             </button>
           )}
-          {available > 0n && (
+          {available > 0n && !request.packId && (
             <button className={styles.secondary} disabled={pending} type="button" onClick={() => void run("withdraw")}>
               Withdraw available HBAR
             </button>
@@ -268,36 +304,56 @@ export function FundingPanel({
   executor,
   missing,
   purchase,
+  focusPack,
   walletEnabled,
 }: {
   side: "buy" | "sell";
   executor: Address;
   missing?: string;
   purchase?: ListingPurchase;
+  focusPack?: string;
   walletEnabled: boolean;
 }) {
   const { address, connected: testnetWallet, linkWallet } = useWalletLink(walletEnabled);
-  const [open, setOpen] = useState(Boolean(missing));
+  const [open, setOpen] = useState(Boolean(missing || focusPack));
   const [context, setContext] = useState<FundingContext>();
+  const [settlementStatuses, setSettlementStatuses] = useState<Record<string, ActivityStatus>>({});
+  const [packs, setPacks] = useState<BuildPack[]>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [vaultDetails, setVaultDetails] = useState<string>();
   const running = useRef(false);
+  const updateSettlementStatus = useCallback((id: string, status: ActivityStatus) => {
+    setSettlementStatuses(previous =>
+      previous[id]?.label === status.label && previous[id]?.tone === status.tone
+        ? previous
+        : { ...previous, [id]: status },
+    );
+  }, []);
 
   useEffect(() => {
     function openRequestedPanel() {
-      if (missing || window.location.hash === "#funded-requests") setOpen(true);
+      if (missing || focusPack || window.location.hash === "#funded-requests") setOpen(true);
     }
     openRequestedPanel();
     window.addEventListener("hashchange", openRequestedPanel);
     return () => window.removeEventListener("hashchange", openRequestedPanel);
-  }, [missing]);
+  }, [missing, focusPack]);
 
-  async function load() {
+  const load = useCallback(async () => {
     const result = await marketplaceBrowserClient().rpc("funding_context");
     if (result.error) throw new Error("Funded requests are unavailable.");
     setContext(result.data);
-  }
+    if (side === "buy" && !purchase) {
+      if (await existingMarketplaceSession()) {
+        const builds = await marketplaceBrowserClient().rpc("read_build_packs");
+        if (!builds.error) setPacks(builds.data ?? []);
+        else if (focusPack) throw new Error("The build checkout could not be loaded.");
+      } else {
+        setPacks([]);
+      }
+    }
+  }, [side, purchase, focusPack]);
 
   useEffect(() => {
     if (!open) return;
@@ -316,7 +372,7 @@ export function FundingPanel({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open]);
+  }, [open, load]);
 
   async function run(action: () => Promise<unknown>) {
     if (running.current) return;
@@ -349,12 +405,19 @@ export function FundingPanel({
       throw new Error(result.error.code.startsWith("PT") ? result.error.message : "Could not update the request.");
   }
 
+  async function changePack(id: string, action: "publish" | "cancel") {
+    const result = await marketplaceBrowserClient().rpc("change_build_pack", { p_id: id, p_action: action });
+    if (result.error)
+      throw new Error(result.error.code?.startsWith("PT") ? result.error.message : "Could not update the build pack.");
+  }
+
   async function setupPurchase() {
-    if (!purchase?.canStart || !testnetWallet || !address) return;
+    if (!purchase || !testnetWallet || !address) return;
     if (!context?.wallet || !isAddressEqual(context.wallet, address)) await linkWallet();
-    const result = await marketplaceBrowserClient().rpc("prepare_listing_purchase", {
+    const result = await marketplaceBrowserClient().rpc("prepare_listing_buy", {
       p_id: crypto.randomUUID(),
-      p_negotiation: purchase.negotiationId,
+      p_listing: purchase.listingId,
+      p_price: purchase.price,
     });
     if (result.error || !result.data) {
       throw new Error(result.error?.code?.startsWith("PT") ? result.error.message : "Could not start checkout.");
@@ -385,11 +448,18 @@ export function FundingPanel({
   const requests = purchase
     ? buyerRequests.filter(r => r.listing === purchase.listingId)
     : side === "buy"
-      ? buyerRequests
+      ? buyerRequests.filter(r => !focusPack || r.packId === focusPack)
       : (context?.requests.filter(r => !r.mine) ?? []);
-  const active = buyerRequests.find(r =>
-    ["draft", "funding", "funded", "negotiating", "escrow_pending", "review"].includes(r.state),
+  const active = buyerRequests.find(
+    r => !r.packId && ["draft", "funding", "funded", "negotiating", "escrow_pending", "review"].includes(r.state),
   );
+  const requestGroups =
+    side === "sell"
+      ? [
+          { title: "Your orders", rows: requests.filter(request => request.matching) },
+          { title: "Buyer requests", rows: requests.filter(request => !request.matching) },
+        ]
+      : [{ title: "", rows: requests }];
   return (
     <details
       className={styles.fundingSection}
@@ -407,18 +477,15 @@ export function FundingPanel({
     >
       <summary>
         {purchase
-          ? `Checkout · ${formatHbar(purchase.price)}`
+          ? `Buy for ${formatHbar(purchase.price)}`
           : side === "buy"
             ? "Orders & funded requests"
             : "Orders & payouts"}
       </summary>
       {open && (
         <div className={styles.negotiationForm}>
-          {walletEnabled ? (
-            <WalletConnection buttonClassName={styles.secondary} />
-          ) : (
-            <p>Wallet transactions are paused on this deployment.</p>
-          )}
+          {walletEnabled && !testnetWallet && <WalletConnection buttonClassName={styles.secondary} />}
+          {!walletEnabled && <p>Wallet transactions are paused on this deployment.</p>}
           {walletEnabled &&
             side === "sell" &&
             address &&
@@ -433,17 +500,78 @@ export function FundingPanel({
               Manage your active order in Get
             </Link>
           )}
-          {purchase?.canStart && !active && !requests.some(r => r.negotiation === purchase.negotiationId) && (
+          {purchase && !active && !requests.some(r => !["expired", "cancelled", "failed"].includes(r.state)) && (
             <button
               className={styles.primary}
               type="button"
-              disabled={!testnetWallet || busy}
+              disabled={!testnetWallet || busy || !context}
               onClick={() => void run(setupPurchase)}
             >
-              Start checkout
+              Start purchase
             </button>
           )}
-          {side === "buy" && !purchase && !active && (
+          {focusPack && packs && !packs.some(pack => pack.id === focusPack) && (
+            <p role="status">This build checkout is unavailable in this browser session.</p>
+          )}
+          {side === "buy" &&
+            !purchase &&
+            (packs ?? [])
+              .filter(pack => !focusPack || pack.id === focusPack)
+              .map(pack => (
+                <article className={styles.negotiations} key={pack.id}>
+                  <h3>{pack.title}</h3>
+                  <p>
+                    {pack.cancelled ? "Pack cancelled" : pack.published ? "Pack submitted" : "Build pack checkout"}
+                    {` · ${formatHbar(Number(pack.budget))}`}
+                  </p>
+                  <p>
+                    {pack.requests.length} paid purchases or funded requests
+                    {pack.freeCount > 0 ? ` · ${pack.freeCount} free pickups` : ""}
+                  </p>
+                  {pack.published && pack.freeCount > 0 && (
+                    <p>Free parts are held for pickup. Open each listing to view its hold.</p>
+                  )}
+                  {walletEnabled && pack.buyerWallet && Number(pack.budget) > 0 && (
+                    <VaultSetup
+                      request={{
+                        ...pack,
+                        buyerWallet: pack.buyerWallet,
+                        state: pack.cancelled ? "cancelled" : pack.published ? "funded" : "draft",
+                        reserveHash: null,
+                        escrowHash: null,
+                      }}
+                      executor={executor}
+                      publish={() => run(() => changePack(pack.id, "publish"))}
+                      purchase
+                      packCap={pack.perOrderCap}
+                      onRefresh={load}
+                    />
+                  )}
+                  {walletEnabled && !pack.published && !pack.cancelled && (
+                    <div className={styles.actions}>
+                      {Number(pack.budget) === 0 && pack.expires > Date.now() / 1000 + 120 && (
+                        <button
+                          className={styles.primary}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void run(() => changePack(pack.id, "publish"))}
+                        >
+                          Reserve all free parts
+                        </button>
+                      )}
+                      <button
+                        className={styles.textButton}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void run(() => changePack(pack.id, "cancel"))}
+                      >
+                        Cancel pack setup
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+          {side === "buy" && !purchase && !active && !focusPack && (
             <form className={styles.negotiationForm} onSubmit={create}>
               <h3>Fund a missing item</h3>
               <label className={styles.field}>
@@ -466,82 +594,142 @@ export function FundingPanel({
               </button>
             </form>
           )}
-          {side === "sell" && context && requests.length === 0 && <p>No funded requests are open.</p>}
-          {requests.map(request => (
-            <article className={styles.negotiations} key={request.id}>
-              <h3>{request.goal}</h3>
-              <p>
-                {!request.escrowHash && `${stateLabel[request.state]} · `}
-                {formatHbar(Number(request.amount ?? request.budget))}
-              </p>
-              {request.reserveHash && (
-                <a className={styles.listingLink} href={hashscanTransaction(request.reserveHash)}>
-                  Funding receipt on HashScan
-                </a>
-              )}
-              {request.escrowHash && (
-                <>
-                  <OrderSettlement
-                    requestId={request.id}
-                    buyerWallet={request.buyerWallet}
-                    escrowHash={request.escrowHash}
-                    expectedAmount={request.amount}
-                    walletEnabled={walletEnabled}
-                  />
-                  <a className={styles.listingLink} href={hashscanTransaction(request.escrowHash)}>
-                    Escrow receipt on HashScan
-                  </a>
-                </>
-              )}
-              {walletEnabled &&
-                side === "buy" &&
-                request.buyerWallet &&
-                (vaultDetails === request.id || request.state === "draft" ? (
-                  <VaultSetup
-                    request={{ ...request, buyerWallet: request.buyerWallet }}
-                    executor={executor}
-                    publish={() => run(() => change("publish", request.id))}
-                    purchase={Boolean(purchase)}
-                    onRefresh={load}
-                  />
-                ) : (
-                  <button className={styles.secondary} type="button" onClick={() => setVaultDetails(request.id)}>
-                    Open testnet vault
-                  </button>
-                ))}
-              {walletEnabled &&
-                side === "sell" &&
-                request.state === "funded" &&
-                context?.wallet &&
-                Boolean(context.listings.length) && (
-                  <form
-                    className={styles.negotiationForm}
-                    onSubmit={event => {
-                      event.preventDefault();
-                      const listing = String(new FormData(event.currentTarget).get("listing") ?? "");
-                      void run(() => change("match", request.id, { p_listing: listing }));
-                    }}
+          {side === "sell" && context && requests.length === 0 && <p>No orders or open buyer requests.</p>}
+          {requestGroups
+            .filter(group => group.rows.length > 0)
+            .map(group => (
+              <section className={styles.activityList} key={group.title} aria-label={group.title || "Order activity"}>
+                {group.title && <h3>{group.title}</h3>}
+                {group.rows.map(request => (
+                  <ActivityCard
+                    key={request.id}
+                    title={request.goal}
+                    amount={formatHbar(Number(request.amount ?? request.budget))}
+                    status={
+                      request.escrowHash && settlementStatuses[request.id]
+                        ? settlementStatuses[request.id]
+                        : {
+                            label:
+                              request.packId && request.state === "draft"
+                                ? "In build pack"
+                                : side === "sell" && request.state === "funded" && !request.matching
+                                  ? "Open to match"
+                                  : stateLabel[request.state],
+                            tone: ["draft", "funding", "funded", "negotiating", "escrow_pending", "escrowed"].includes(
+                              request.state,
+                            )
+                              ? "active"
+                              : "neutral",
+                          }
+                    }
+                    initiallyOpen={request.state === "draft" && !request.packId}
                   >
-                    <label className={styles.field}>
-                      Your listing
-                      <select name="listing" required defaultValue="">
-                        <option value="" disabled>
-                          Choose an item
-                        </option>
-                        {context.listings.map(l => (
-                          <option key={l.id} value={l.id}>
-                            {l.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button className={styles.primary} type="submit" disabled={busy}>
-                      Have my agent negotiate
-                    </button>
-                  </form>
-                )}
-            </article>
-          ))}
+                    {request.reserveHash && (
+                      <a className={styles.listingLink} href={hashscanTransaction(request.reserveHash)}>
+                        Funding receipt on HashScan
+                      </a>
+                    )}
+                    {side === "buy" && !purchase && request.negotiation && !request.escrowHash && (
+                      <NegotiationActivity negotiationId={request.negotiation} />
+                    )}
+                    {request.escrowHash && (
+                      <>
+                        <OrderSettlement
+                          requestId={request.id}
+                          packId={request.packId}
+                          buyerWallet={request.buyerWallet}
+                          escrowHash={request.escrowHash}
+                          expectedAmount={request.amount}
+                          walletEnabled={walletEnabled}
+                          onStatusChange={updateSettlementStatus}
+                        />
+                        {settlementStatuses[request.id]?.label === "Awaiting pickup" && (
+                          <a className={styles.secondary} href={`${purchase ? "/get" : ""}#pickup-${request.id}`}>
+                            Arrange pickup
+                          </a>
+                        )}
+                        <a className={styles.listingLink} href={hashscanTransaction(request.escrowHash)}>
+                          Escrow receipt on HashScan
+                        </a>
+                      </>
+                    )}
+                    {walletEnabled &&
+                      side === "buy" &&
+                      request.listing &&
+                      !request.packId &&
+                      !request.negotiation &&
+                      request.state === "draft" && (
+                        <button
+                          className={styles.textButton}
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              const { error } = await marketplaceBrowserClient().rpc("abandon_listing_buy", {
+                                p_id: request.id,
+                              });
+                              if (error)
+                                throw new Error(
+                                  error.code?.startsWith("PT") ? error.message : "Could not cancel this purchase.",
+                                );
+                            })
+                          }
+                        >
+                          Cancel purchase setup
+                        </button>
+                      )}
+                    {walletEnabled &&
+                      side === "buy" &&
+                      request.buyerWallet &&
+                      (!request.packId || request.state !== "draft") &&
+                      (vaultDetails === request.id || request.state === "draft" ? (
+                        <VaultSetup
+                          request={{ ...request, buyerWallet: request.buyerWallet }}
+                          executor={executor}
+                          publish={() => run(() => change("publish", request.id))}
+                          purchase={Boolean(request.listing && !request.negotiation)}
+                          onRefresh={load}
+                        />
+                      ) : (
+                        <button className={styles.secondary} type="button" onClick={() => setVaultDetails(request.id)}>
+                          Open testnet vault
+                        </button>
+                      ))}
+                    {walletEnabled &&
+                      side === "sell" &&
+                      request.state === "funded" &&
+                      context?.wallet &&
+                      Boolean(context.listings.length) && (
+                        <form
+                          className={styles.negotiationForm}
+                          onSubmit={event => {
+                            event.preventDefault();
+                            const listing = String(new FormData(event.currentTarget).get("listing") ?? "");
+                            void run(() => change("match", request.id, { p_listing: listing }));
+                          }}
+                        >
+                          <label className={styles.field}>
+                            Your listing
+                            <select name="listing" required defaultValue="">
+                              <option value="" disabled>
+                                Choose an item
+                              </option>
+                              {context.listings.map(l => (
+                                <option key={l.id} value={l.id}>
+                                  {l.title}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <button className={styles.primary} type="submit" disabled={busy}>
+                            Have my agent negotiate
+                          </button>
+                        </form>
+                      )}
+                  </ActivityCard>
+                ))}
+              </section>
+            ))}
           {error && (
             <p role="alert" className={styles.error}>
               {error}

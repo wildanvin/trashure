@@ -1,16 +1,33 @@
+@font-face {
+  font-family: "Trashure Sans";
+  src: url("/studio/dm-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Trashure Serif";
+  src: url("/studio/instrument-serif.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 .marketplace {
-  --paper: #f6f4ec;
-  --panel: #fffdf8;
-  --ink: #172e23;
-  --muted: #4f6255;
-  --line: #d3dacb;
-  --accent: #1e513c;
-  --pale: #e6eee1;
+  --paper: #f7f5ee;
+  --panel: #fffdf7;
+  --ink: #192b23;
+  --muted: #43584c;
+  --line: #d4d9cb;
+  --accent: #335842;
+  --pale: #ebeee4;
+  --pear: #e4e9b4;
+  --serif: "Trashure Serif", Georgia, serif;
+  --sans: "Trashure Sans", system-ui, sans-serif;
   min-height: 100svh;
   color-scheme: light;
   color: var(--ink);
   background: var(--paper);
-  font-family: system-ui, sans-serif;
+  font-family: var(--sans);
 }
 
 .marketplace :focus-visible {
@@ -47,13 +64,15 @@
 .brand span {
   color: #697e51;
 }
-.network {
+.headerWallet {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 650;
+}
+.headerWallet button {
+  min-height: 44px;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 .nav {
   grid-column: 1 / -1;
@@ -365,10 +384,8 @@
   animation: appear 180ms ease-out;
 }
 .optionHeading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  display: grid;
+  gap: 6px;
 }
 .optionHeading h3 {
   margin: 0;
@@ -377,9 +394,68 @@
     serif;
 }
 .optionHeading > span {
-  display: grid;
-  text-align: end;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
   font-weight: 740;
+  color: var(--accent);
+}
+.packAction,
+.packReview,
+.illustration {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-block: 12px;
+}
+.packReview,
+.packReview > .formFields {
+  width: 100%;
+}
+.packReview {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--pale);
+}
+.packReview p,
+.illustration p {
+  margin: 0;
+}
+.illustration figure {
+  margin: 0;
+  max-width: 560px;
+}
+.illustration img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.illustration figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.previewTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.previewTabs button,
+.sketchDetails summary {
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.previewTabs button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.previewTabs button[aria-pressed="true"] {
+  background: var(--pale);
+  border-color: var(--accent);
   color: var(--accent);
 }
 .optionHeading small,
@@ -410,7 +486,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.option li svg {
+.option li a svg {
   flex: none;
   width: 14px;
   height: 14px;
@@ -423,6 +499,86 @@
   margin: 8px 0 0;
   color: var(--muted);
   font-size: 0.86rem;
+}
+.buildNotes {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.buildNotes h4 {
+  font-weight: 700;
+}
+.buildNotes ol {
+  margin: 0;
+  padding-inline-start: 22px;
+  list-style: decimal;
+}
+.buildNotes ol li {
+  display: list-item;
+  padding-block: 4px;
+  border: 0;
+}
+.buildNotes .buildSteps {
+  margin-top: 6px;
+}
+.buildSteps li::marker {
+  color: var(--accent);
+  font-weight: 750;
+}
+.buildSteps li p {
+  margin: 0 0 6px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.buildSketch {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background-color: #efefe3;
+  background-image: radial-gradient(#d0d8c2 0.7px, transparent 0.85px);
+  background-size: 12px 12px;
+}
+.sketchObject {
+  fill: #dbe4cd;
+  stroke: var(--accent);
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sketchArrow {
+  fill: none;
+  stroke: #925328;
+  stroke-width: 1.7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sketchLabel,
+.partKey {
+  fill: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+.sketchNumber {
+  fill: white;
+  font-size: 11px;
+  font-weight: 750;
+}
+.partKey {
+  display: inline-grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  text-decoration: none;
 }
 .search {
   display: flex;
@@ -618,7 +774,7 @@
   .headerInner {
     grid-template-columns: 1fr auto 1fr;
   }
-  .network {
+  .headerWallet {
     grid-column: 3;
   }
   .nav {
@@ -672,8 +828,7 @@
   font-size: 1rem;
 }
 
-.negotiationForm,
-.conversation {
+.negotiationForm {
   display: grid;
   gap: 0.75rem;
 }
@@ -705,4 +860,638 @@
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.brand {
+  font: 400 2.55rem/1 var(--serif);
+  letter-spacing: -0.045em;
+}
+
+.skipLink {
+  position: fixed;
+  z-index: 30;
+  top: 8px;
+  left: 8px;
+  padding: 12px 16px;
+  transform: translateY(calc(-100% - 12px));
+  border-radius: 8px;
+  background: var(--ink);
+  color: white;
+}
+
+.skipLink:focus {
+  transform: translateY(0);
+}
+
+.studio {
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.agentIntro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(76px, 26%, 130px);
+  align-items: center;
+  gap: 6px;
+  padding: 20px clamp(16px, 4vw, 36px);
+  background: #edf0d2;
+}
+
+.agentIntro[data-agent="selly"] {
+  background: #f3e8d6;
+}
+.agentCopy {
+  min-width: 0;
+}
+
+.agentName {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.agentCopy h1 {
+  margin: 0;
+  font: 400 clamp(2.75rem, 7vw, 5.2rem)/0.94 var(--serif);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.agentDescription {
+  max-width: 35ch;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.agentPortrait {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  animation: appear 240ms ease-out;
+}
+
+.sectionHeading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-block: 26px 16px;
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  font: 400 clamp(2rem, 4.5vw, 3.35rem)/1 var(--serif);
+  letter-spacing: -0.025em;
+}
+
+.catalogSearch {
+  width: min(100%, 580px);
+  min-width: 0;
+}
+.catalogFilters {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.catalogFilters > summary,
+.pickupInbox > summary {
+  min-height: 44px;
+  padding: 10px 13px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.catalogFilterFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: start;
+  gap: 10px;
+  padding: 0 13px;
+}
+.catalogFilters > .actions {
+  padding: 0 13px 13px;
+}
+.pickupInbox {
+  min-width: 0;
+  margin-block: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.pickupInboxBody,
+.pickupThread,
+.pickupGuide {
+  display: grid;
+  gap: 10px;
+}
+.pickupInboxBody {
+  padding: 0 12px 12px;
+}
+.pickupGuide:empty {
+  display: none;
+}
+.pickupGuide p,
+.pickupThread p {
+  margin: 0;
+}
+.pickupGuide ol {
+  padding-inline-start: 22px;
+  list-style: decimal;
+}
+.pickupGuide,
+.pickupProposal {
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: var(--pale);
+}
+.pickupProposal {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.pickupRow {
+  min-width: 0;
+  scroll-margin-top: 128px;
+}
+.pickupRow > details {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.pickupRow > details > summary {
+  padding-inline: 11px;
+  overflow-wrap: anywhere;
+}
+.pickupRow summary strong {
+  margin-right: 6px;
+}
+.pickupNew {
+  margin-inline-start: 6px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+.pickupThread {
+  padding: 0 11px 12px;
+  align-items: start;
+}
+.pickupThread button {
+  justify-self: start;
+}
+.pickupHint {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.pickupMessages {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pickupMessages li {
+  display: grid;
+  justify-self: start;
+  width: fit-content;
+  max-width: 90%;
+  gap: 3px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.pickupMessages li[data-mine="true"] {
+  justify-self: end;
+  background: var(--pale);
+}
+.pickupMessages li span {
+  white-space: pre-wrap;
+}
+.pickupMessages li small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.sellyFlow {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 16px;
+}
+
+.sellySteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 16px;
+  list-style: none;
+}
+
+.sellySteps li {
+  padding-block: 6px 8px;
+  border-bottom: 2px solid var(--line);
+  color: var(--muted);
+  font-size: 0.83rem;
+  text-align: center;
+}
+
+.sellySteps li[aria-current="step"] {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+}
+.sellySteps li[data-done="true"] {
+  border-color: #a1ad83;
+}
+.sellyColumns,
+.sellyBody {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 14px;
+}
+.sellyFlow [hidden] {
+  display: none;
+}
+.photoExample {
+  display: none;
+}
+.stepContent h2,
+.photoWell h2 {
+  margin: 0;
+  font: 400 1.75rem/1 var(--serif);
+  scroll-margin-top: 132px;
+}
+.sellyNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.listingGallery {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.listingGallery .listingImage {
+  position: relative;
+  overflow: hidden;
+}
+.listingGallery .listingImage > img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+.listingGallery .photoThumbnails {
+  padding: 0 12px 12px;
+}
+.photoThumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.photoThumbnail {
+  display: block;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--pale);
+}
+.photoThumbnail[aria-pressed="true"],
+.photoThumbnail[aria-current="true"] {
+  border-color: var(--accent);
+}
+.photoThumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.activityList {
+  display: grid;
+  gap: 8px;
+  margin-block: 10px;
+}
+.activityList > h3,
+.payoutCard h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+.activityCard,
+.payoutCard {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.activityCard > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: start;
+  gap: 6px 8px;
+  padding: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.activityCard > summary::-webkit-details-marker {
+  display: none;
+}
+.activityCard > summary svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.activityCard[open] > summary svg {
+  transform: rotate(180deg);
+}
+.activityName {
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.activityMeta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+  font-size: 0.82rem;
+}
+.activityMeta strong {
+  white-space: nowrap;
+}
+.activityStatus {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
+.activityStatus[data-tone="active"] {
+  background: #f3e7cf;
+  color: #663b16;
+}
+.activityStatus[data-tone="success"] {
+  background: var(--pale);
+  color: var(--accent);
+}
+.activityTime {
+  color: var(--muted);
+}
+.activityBody {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+.activityBody > p,
+.payoutCard > p {
+  margin: 0;
+}
+.activityBody > form {
+  width: 100%;
+}
+.payoutCard {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+  background: var(--pale);
+}
+.payoutCard strong {
+  font-size: 1.15rem;
+}
+.sellyDraft,
+.sellyQuestion {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.sellyDraft svg {
+  width: 19px;
+  height: 19px;
+}
+.sellyQuestion {
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #f2e8d7;
+  font-size: 0.92rem;
+}
+.sellyQuestion p,
+.sellyQuestion small {
+  margin: 0;
+}
+.sellyQuestion small {
+  color: var(--muted);
+}
+.wizardActions,
+.gettyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wizardActions .primary {
+  flex: 1 1 auto;
+}
+
+.reviewSummary {
+  padding: 12px;
+  background: var(--pale);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.reviewSummary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.reviewSummary h3 {
+  font-weight: 700;
+}
+.reviewSummary p {
+  margin: 6px 0 0;
+}
+.photoSection[data-compact="true"] .photoWell {
+  min-height: 0;
+  height: 104px;
+  aspect-ratio: auto;
+}
+.photoSection[data-compact="true"] .photoWell img {
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.browseLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.89rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.catalog {
+  scroll-margin-top: 116px;
+}
+.field input,
+.field select,
+.field textarea,
+.searchInput {
+  font-family: var(--sans);
+}
+.primary,
+.secondary,
+.textButton {
+  min-height: 48px;
+  touch-action: manipulation;
+}
+.discovery {
+  max-width: none;
+  min-width: 0;
+  padding: 18px 16px 10px;
+}
+.discoveryControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+}
+.discoveryControls .assembly {
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.search {
+  width: min(100%, 580px);
+  margin: 0;
+}
+.searchInput input::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+.listings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 12px;
+}
+.listings .listing {
+  position: relative;
+  min-width: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.listings .listingImage {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 11px;
+}
+.listings .listingBody {
+  padding: 8px 1px 0;
+}
+.listings .listingBody h3 {
+  font: 400 1.38rem/1.05 var(--serif);
+}
+.listings .listingBody p {
+  margin: 4px 0;
+}
+.listings .pickup {
+  font-size: 0.8rem;
+}
+.listings .pickup svg {
+  width: 15px;
+  height: 15px;
+}
+.tileLink::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  content: "";
+}
+.tileLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tileLink:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.listingDetail h1 {
+  font: 400 clamp(2.5rem, 5vw, 4rem)/1.02 var(--serif);
+}
+
+@media (min-width: 640px) {
+  .listings {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+}
+
+@media (min-width: 820px) {
+  .studio:has([data-agent="getty"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  }
+  .studio:has([data-agent="getty"]) .agentIntro {
+    align-content: start;
+    padding-top: 28px;
+  }
+  .agentIntro {
+    min-height: 180px;
+  }
+  .agentPortrait {
+    max-width: 132px;
+    justify-self: center;
+  }
+  .discovery {
+    padding: 26px 28px 14px;
+  }
+  .sellyFlow {
+    padding: 20px 26px 26px;
+  }
+  .sellyColumns {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 28px;
+  }
+  .photoExample {
+    display: block;
+    margin: 0;
+    max-width: 365px;
+    padding: 0 0 8px;
+  }
+  .photoExample img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 12px;
+  }
+  .photoExample figcaption {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .sellyColumns > .photoSection[hidden] + .sellyBody {
+    grid-column: 1 / -1;
+  }
+  .photoSection[data-compact="true"] .photoWell {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+  .listings {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

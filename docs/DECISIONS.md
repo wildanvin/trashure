@@ -8,6 +8,8 @@
 - Two main screens: Sell and Get.
 - Mobile-first responsive application and camera-based demo.
 - Individual listings, optional lore and seller instructions.
+- Direct listing purchases use the posted price and escrow. Free listings use a pickup hold.
+- The Buyer Agent focuses on projects assembled from available items. Agents negotiate when a seller matches a funded request for a missing part.
 - Funded requests are core.
 - External wallet, connected just in time.
 - Native HBAR only.
@@ -21,6 +23,7 @@
 - Development proceeds one milestone at a time.
 - Protect video and submission time.
 - One unit per funded request and one order per request in the MVP.
+- A Getty build can group separate orders and missing-item requests under one buyer-approved Testnet vault. Collection and refunds stay per order.
 - Test the mobile wallet on the Vercel HTTPS deployment.
 - Defer Hedera prize eligibility confirmation while building the MVP.
 

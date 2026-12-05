@@ -22,6 +22,7 @@ export type FundingJob = {
   step: "reserve" | "escrow";
   wire: Hex | null;
   id: string;
+  packId?: string;
   buyer: Address;
   goal: string;
   budget: string;
@@ -51,9 +52,9 @@ export function fundingSecret() {
   return secret && /^[a-f0-9]{64}$/.test(secret) ? secret : undefined;
 }
 
-export async function walletOutcome(id: string, buyer: Address, outcome: "cancelled" | "settled") {
+export async function walletOutcome(id: string, buyer: Address, outcome: "cancelled" | "settled", packId?: string) {
   if ((await ledger.getChainId()) !== fundingChain.id) return false;
-  const ids = fundedRequestIds(id, buyer);
+  const ids = fundedRequestIds(id, buyer, packId);
   if (outcome === "cancelled") {
     const [project, , , , state] = await ledger.readContract({
       ...contract,
@@ -78,7 +79,7 @@ function assertPresent<T>(value: T | null, field: string): T {
 class RejectedCommitment extends Error {}
 
 function commitment(job: FundingJob) {
-  const ids = fundedRequestIds(job.id, job.buyer);
+  const ids = fundedRequestIds(job.id, job.buyer, job.packId);
   const budget = BigInt(job.budget);
   if (job.step === "reserve") {
     const terms = fundingTerms(["request", job.id, job.goal, job.budget, String(job.expires)]);
@@ -101,7 +102,7 @@ function commitment(job: FundingJob) {
   const terms = fundingTerms([
     "escrow",
     job.id,
-    assertPresent(job.negotiation, "negotiation"),
+    job.negotiation ?? job.id,
     assertPresent(job.listing, "listing"),
     seller,
     String(amount),

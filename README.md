@@ -13,11 +13,13 @@ operations on Hedera.
 
 ## Status
 
-Sellers can publish items in Sell. In Get, buyers can browse,
-ask the Buyer Agent for options, and start a negotiation on an
-individual listing. The agents can agree on a price and hold the
-item for checkout. Buyers can also fund a request for a missing item.
-Both paths use the same Hedera Testnet vault and escrow. Get shows
+Sellers can ask Selly to draft item details from a photo and publish in
+Sell. In Get, buyers can buy available
+listings at the posted price or ask the Buyer Agent to design a build
+from several real listings. The Buyer Agent suggests parts, illustrated
+assembly steps, tools and checks. Buyers can fund a request for a missing item and
+let the agents negotiate once a seller matches it. Both paid paths use
+the same Hedera Testnet vault and escrow. Get shows
 the order's collection state, and Sell shows the payout wallet's
 claimable HBAR. The current Vercel deployment enables these controls
 for Hedera Testnet testing. The MetaMask domain review is pending.
@@ -68,12 +70,16 @@ To check Nous model access and typed tool calling, set
 at the repo root, then run `node --env-file=.env.local
 scripts/check-nous.mjs`.
 
-Get's **Find options** uses those same settings in the
+Get's **Ask Getty** uses those same settings in the
 Next.js server environment. For a local app started with
 `npm run next:dev`, set them in `packages/nextjs/.env.local`.
 On Vercel, configure `NOUS_API_KEY` as a server secret and
 set `AI_MODEL` for production. Keyword search also works
 without an inference configuration.
+
+`AI_GETTY_MODEL` optionally selects a separate Nous model for the build
+planning pass. `AI_SELLY_MODEL` optionally selects a Nous model with
+image input and defaults to `qwen/qwen3-vl-235b-a22b-instruct`.
 
 To enable negotiation on a new deployment, apply the negotiation
 migration and set `TRASHURE_NEGOTIATION_WORKER_SECRET` to a fresh
