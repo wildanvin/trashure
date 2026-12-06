@@ -76,7 +76,7 @@ export function BuildPackCheckout({ plan }: { plan: DiscoveryPlan }) {
       </p>
       {plan.missing.length > 0 && (
         <div className={styles.formFields}>
-          <p>Set a maximum only for missing items you want Getty to request from sellers.</p>
+          <p>Set a maximum for each missing item you want me to request from sellers.</p>
           {plan.missing.map(goal => (
             <label className={styles.field} key={goal}>
               {goal}

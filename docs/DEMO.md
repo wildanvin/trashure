@@ -11,12 +11,12 @@ and slogan.
 
 0:15-0:55
 Open Trashure on phone without signup.
-Photograph an object and tap **Ask Selly to draft**. Answer her
-follow-up question, review the draft and publish.
+Photograph an object and tap **Draft my listing**. Choose a follow-up
+answer, check the dimensions, review the draft and publish.
 
 0:55-1:30
 Use a separate buyer session.
-Tap **Try an example**, then **Ask Getty** with the 0.006 HBAR
+Tap **Try an example**, then **Find a plan** with the 0.006 HBAR
 sample budget. For a repeatable take, enter the seed-starting station goal.
 Show how the listed objects are repurposed, and scroll through the
 numbered sketches and the checks before building.

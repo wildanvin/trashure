@@ -70,7 +70,7 @@ type BuildPack = {
 
 const stateLabel = {
   draft: "Setup needed",
-  funding: "Funding",
+  funding: "Confirming HBAR reserve",
   funded: "Waiting for a seller",
   negotiating: "Negotiating",
   escrow_pending: "Confirming escrow",
@@ -82,6 +82,7 @@ const stateLabel = {
 };
 
 const vaultTransactionKey = (id: string) => `trashure:vault-transaction:${id}`;
+const formatVaultBalance = (amount: bigint) => (amount === 0n ? "0 HBAR" : formatHbar(amount));
 
 function fundedProjectCall(salt: Hex, executor: Address, limit: bigint, expiry: number) {
   return encodeFunctionData({
@@ -131,6 +132,7 @@ function VaultSetup({
   const [step, setStep] = useState<"open" | "create" | "deposit" | "approve" | "publish">();
   const [vault, setVault] = useState<Address>();
   const [available, setAvailable] = useState(0n);
+  const [checking, setChecking] = useState(false);
   const [reserveState, setReserveState] = useState<number>();
   const [authorized, setAuthorized] = useState(false);
   const [pending, setPending] = useState(false);
@@ -143,15 +145,17 @@ function VaultSetup({
   const connected = address && isAddressEqual(address, request.buyerWallet) && chainId === fundingChain.id;
   const setupExpired = request.expires <= Date.now() / 1000 + 120;
 
-  async function refresh() {
+  async function refresh(showResult = false) {
     if (!ledger) return;
     setMessage("");
     try {
+      let reverted = false;
       const hash = localStorage.getItem(storageKey) as Hex | null;
       if (hash) {
         const receipt = await ledger.getTransactionReceipt({ hash });
         localStorage.removeItem(storageKey);
-        if (receipt.status === "reverted") setMessage("The last vault transaction reverted.");
+        reverted = receipt.status === "reverted";
+        if (reverted) setMessage("The last vault transaction reverted.");
       }
       const vault = await projectVault(ledger, ids.projectId);
       const contract = { address: vault, abi: vaultAbi } as const;
@@ -177,8 +181,14 @@ function VaultSetup({
       else if (!agentAuthorized) setStep("approve");
       else setStep("publish");
       if (reserve?.[4] === 2 && request.state !== "cancelled") {
-        if (await reconcileWalletOutcome(request.id, "cancelled")) await onRefresh();
-        else setMessage("Hedera confirmed cancellation. Check the vault again to update the request.");
+        if (await reconcileWalletOutcome(request.id, "cancelled")) {
+          await onRefresh();
+          if (showResult) setMessage("Hedera confirmed the reserve was cancelled.");
+        } else setMessage("Hedera confirmed cancellation. Check the vault again to update the request.");
+      } else if (showResult && !reverted) {
+        setMessage(
+          `Checked on Hedera. ${formatVaultBalance(project[1])} available, ${formatVaultBalance(project[2])} reserved, ${formatVaultBalance(project[3])} in escrow.`,
+        );
       }
     } catch {
       setStep(undefined);
@@ -187,6 +197,15 @@ function VaultSetup({
           ? "Waiting for the last transaction to appear on Hedera."
           : "The vault could not be read. Check again.",
       );
+    }
+  }
+
+  async function checkVault() {
+    setChecking(true);
+    try {
+      await refresh(true);
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -202,7 +221,7 @@ function VaultSetup({
   }
 
   async function run(action: "setup" | "revoke" | "withdraw" | "release" | "cancel") {
-    if (busy || pending || !connected) return;
+    if (busy || pending || checking || !connected) return;
     setPending(true);
     setMessage("");
     try {
@@ -273,12 +292,12 @@ function VaultSetup({
         : "Publish funded request",
   };
   const explanations = {
-    open: "One Testnet approval deposits the budget and authorizes Getty to spend up to that amount.",
+    open: "One Testnet approval deposits your budget and sets the maximum I can spend.",
     create: packCap ? "Create one vault for the entire build." : "Set up a vault for this order.",
     deposit: "Move the purchase budget into your vault.",
     approve: purchase
       ? packCap
-        ? "Authorize Getty to submit the listed purchases and any missing-item requests you selected."
+        ? "Authorize me to submit the purchases and missing-item requests you selected."
         : "Approve the posted price so Trashure can put it into escrow."
       : "Let the worker spend up to this amount on this request.",
     publish: purchase
@@ -299,7 +318,7 @@ function VaultSetup({
               <p>{explanations[step]}</p>
               <button
                 className={styles.primary}
-                disabled={busy || pending}
+                disabled={busy || pending || checking}
                 type="button"
                 onClick={() => void run("setup")}
               >
@@ -310,28 +329,53 @@ function VaultSetup({
         ))}
       <details className={styles.vaultTools}>
         <summary>Manage vault</summary>
-        <p>{formatHbar(available)} available</p>
+        <p>{formatVaultBalance(available)} available</p>
         <div className={styles.actions}>
-          <button className={styles.secondary} disabled={pending} type="button" onClick={() => void refresh()}>
-            Check vault
+          <button
+            className={styles.secondary}
+            disabled={!ledger || pending || checking}
+            type="button"
+            onClick={() => void checkVault()}
+          >
+            {checking ? "Checking vault…" : "Check vault"}
           </button>
           {authorized && !request.packId && (
-            <button className={styles.secondary} disabled={pending} type="button" onClick={() => void run("revoke")}>
+            <button
+              className={styles.secondary}
+              disabled={pending || checking}
+              type="button"
+              onClick={() => void run("revoke")}
+            >
               Revoke agent
             </button>
           )}
           {available > 0n && !request.packId && (
-            <button className={styles.secondary} disabled={pending} type="button" onClick={() => void run("withdraw")}>
+            <button
+              className={styles.secondary}
+              disabled={pending || checking}
+              type="button"
+              onClick={() => void run("withdraw")}
+            >
               Withdraw available HBAR
             </button>
           )}
           {reserveState === 1 && request.state === "funded" && request.expires > Date.now() / 1000 && (
-            <button className={styles.secondary} disabled={pending} type="button" onClick={() => void run("cancel")}>
+            <button
+              className={styles.secondary}
+              disabled={pending || checking}
+              type="button"
+              onClick={() => void run("cancel")}
+            >
               Cancel funded request
             </button>
           )}
           {reserveState === 1 && request.expires <= Date.now() / 1000 && (
-            <button className={styles.secondary} disabled={pending} type="button" onClick={() => void run("release")}>
+            <button
+              className={styles.secondary}
+              disabled={pending || checking}
+              type="button"
+              onClick={() => void run("release")}
+            >
               Release expired reserve
             </button>
           )}
@@ -535,7 +579,7 @@ export function FundingPanel({
           {context ? (
             buyerBoard.length ? (
               <>
-                <p>Have one of these items? Match a paid listing and let Selly negotiate.</p>
+                <p>Have one of these items? Match your listing and I’ll negotiate for you.</p>
                 {buyerBoard.map(request => (
                   <ActivityCard
                     key={request.id}
@@ -570,7 +614,7 @@ export function FundingPanel({
                           </select>
                         </label>
                         <button className={styles.primary} type="submit" disabled={busy}>
-                          Have Selly negotiate
+                          Ask me to negotiate
                         </button>
                       </form>
                     ) : (

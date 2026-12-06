@@ -7,6 +7,7 @@ import { MarketplaceShell } from "../marketplace-shell";
 import styles from "../marketplace.module.css";
 import { PickupInbox } from "../pickup-inbox";
 import { GoalDiscovery } from "./goal-discovery";
+import { ListingDimensions } from "./listing-dimensions";
 import { ListingGallery } from "./listing-gallery";
 import { MagnifyingGlassIcon, MapPinIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import {
@@ -88,7 +89,7 @@ export default async function Get({
     return (
       <MarketplaceShell active="get">
         <Link href="/get" className={styles.backLink}>
-          ← Back to Getty
+          ← Back to planning
         </Link>
         <FundingSurface side="buy" focusPack={pack} />
         <PickupInbox side="buy" pack={pack} />
@@ -232,6 +233,9 @@ export default async function Get({
                   )}
                   <p className={styles.price}>{formatHbar(item.asking_price_tinybar)}</p>
                   {listing && <p>{item.description}</p>}
+                  {listing && item.dimensions && (
+                    <ListingDimensions key={item.id} value={item.dimensions} estimated={item.dimensions_estimated} />
+                  )}
                   <p className={styles.pickup}>
                     <MapPinIcon aria-hidden="true" /> {item.pickup_area}{" "}
                     {listing && <span>· {conditions[item.condition]}</span>}

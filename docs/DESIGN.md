@@ -20,9 +20,12 @@ its personality. Getty and Selly guide the two main tasks.
 
 **What do you want to sell?** Selly leads a three-step walkthrough.
 Take or select up to four photos, choose a cover, answer a few questions,
-then review and publish. **Ask Selly to draft** sends the cover to Nous
-for a suggested title, description and one follow-up
-question. The seller can instead add details manually, with prompts
+then review and publish. **Draft my listing** uses the cover to suggest
+a title, a buyer-focused description, a size estimate and up to two
+item-specific questions. Sellers can select answers to add them to the
+description or write their own details. Sellers and buyers can switch
+numeric dimensions between centimeters and inches.
+The seller can also add details manually, with prompts
 that adapt to the title. The seller confirms the listing facts. Paid
 listings require a verified payout wallet.
 

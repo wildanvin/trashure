@@ -241,6 +241,29 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+.dimensionEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.dimensionEntry select,
+.listingDimensions select {
+  width: auto;
+}
+.listingDimensions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+}
+.listingDimensions select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+}
 .details {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -1279,6 +1302,23 @@
   justify-items: start;
   gap: 6px;
 }
+.sellyFollowUp {
+  display: grid;
+  gap: 5px;
+}
+.sellyFollowUp + .sellyFollowUp {
+  margin-top: 8px;
+}
+.sellyAnswers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sellyAnswers button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
 .sellyDraft svg {
   width: 19px;
   height: 19px;
@@ -1313,9 +1353,9 @@
   overflow-wrap: anywhere;
 }
 .reviewSummary > div {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
   align-items: baseline;
-  justify-content: space-between;
   gap: 10px;
 }
 .reviewSummary h3 {

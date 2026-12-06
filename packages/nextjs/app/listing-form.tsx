@@ -7,8 +7,17 @@ import styles from "./marketplace.module.css";
 import { WalletConnection } from "./wallet-connection";
 import { CameraIcon, CheckCircleIcon, PhotoIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import { useWalletLink } from "~~/lib/funding/use-wallet-link";
-import { conditions, formatHbar, maxGallerySize, maxListingPhotos, parseHbar } from "~~/lib/marketplace";
+import { type DimensionUnit, formatListingDimensions, parseListingDimensions } from "~~/lib/listing-dimensions";
+import {
+  conditions,
+  formatHbar,
+  maxGallerySize,
+  maxListingDimensionsLength,
+  maxListingPhotos,
+  parseHbar,
+} from "~~/lib/marketplace";
 import { existingMarketplaceSession, marketplaceBrowserClient, marketplaceSession } from "~~/lib/marketplace-session";
+import type { SellyQuestion } from "~~/lib/selly-draft";
 
 async function preparePhoto(file: File) {
   const url = URL.createObjectURL(file);
@@ -37,14 +46,21 @@ async function preparePhoto(file: File) {
 
 const steps = ["Photos", "Item details", "Review"] as const;
 type SelectedPhoto = { blob: Blob; url: string };
+const blankDimensions = {
+  value: "",
+  unit: "cm" as DimensionUnit,
+  sourceUnit: "cm" as DimensionUnit,
+  estimated: false,
+  edited: false,
+};
 
 function descriptionPrompt(title: string) {
   if (/\b(lamp|light|speaker|radio|fan|phone|charger|monitor)\b/i.test(title))
     return "Does it work? Mention the bulb, cable or accessories it comes with.";
   if (/\b(sofa|rug|curtain|cushion|blanket|jacket|shirt)\b/i.test(title))
-    return "How big is it? Mention the material and any stains or tears.";
+    return "Mention the material and any stains or tears.";
   if (/\b(table|desk|chair|door|shelf|shelves|crate|dresser|bench|cabinet|stool|rack)\b/i.test(title))
-    return "Approximate dimensions and any wobble, scratches or missing parts help buyers plan around it.";
+    return "Mention any wobble, scratches or missing parts.";
   return "Tell buyers what’s included and mention any wear the photo may not show.";
 }
 
@@ -67,12 +83,32 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
   const [step, setStep] = useState(0);
   const [itemTitle, setItemTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [sellyQuestion, setSellyQuestion] = useState("");
+  const [dimensions, setDimensions] = useState(blankDimensions);
+  const [sellyQuestions, setSellyQuestions] = useState<SellyQuestion[]>([]);
+  const [sellyAnswers, setSellyAnswers] = useState<Record<number, string>>({});
+  const measurement = parseListingDimensions(dimensions.value, dimensions.sourceUnit);
+  const displayedDimensions =
+    measurement && dimensions.unit !== dimensions.sourceUnit
+      ? formatListingDimensions(measurement, dimensions.unit, false)
+      : dimensions.value;
+  const publishedDimensions = measurement
+    ? formatListingDimensions(measurement, dimensions.unit)
+    : dimensions.value.trim();
+  const answerDetails = sellyQuestions
+    .map((question, index) => question.options.find(option => option.label === sellyAnswers[index])?.detail)
+    .filter(Boolean);
   const [draftError, setDraftError] = useState("");
   const [drafting, setDrafting] = useState(false);
   const draftRequest = useRef<AbortController | null>(null);
   const suggested = useRef<{ title: string; description: string } | null>(null);
-  const [review, setReview] = useState<{ title: string; price: number; pickup: string; description: string }>();
+  const [review, setReview] = useState<{
+    title: string;
+    price: number;
+    pickup: string;
+    description: string;
+    dimensions: string;
+    dimensionsEstimated: boolean;
+  }>();
   const [priceInput, setPriceInput] = useState("");
   const [payout, setPayout] = useState<string>();
   const [verifyingPayout, setVerifyingPayout] = useState(false);
@@ -120,7 +156,7 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
       });
       const draft = await response.json().catch(() => null);
       if (!response.ok || typeof draft?.question !== "string") {
-        throw new Error(draft?.error ?? "Selly couldn’t start a draft. Add details yourself or try again.");
+        throw new Error(draft?.error ?? "I couldn’t start a draft. Try again or add the details yourself.");
       }
       if (controller.signal.aborted) return;
       const previousDraft = suggested.current;
@@ -128,12 +164,24 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
       setDescription(previous =>
         previous.trim() && previous !== previousDraft?.description ? previous : draft.description,
       );
+      const estimate = typeof draft.dimensions === "string" ? parseListingDimensions(draft.dimensions) : null;
+      setDimensions(previous =>
+        previous.edited
+          ? previous
+          : {
+              ...blankDimensions,
+              unit: previous.unit,
+              value: estimate ? formatListingDimensions(estimate, "cm", false) : "",
+              estimated: Boolean(estimate),
+            },
+      );
       suggested.current = draft;
-      setSellyQuestion(draft.question);
+      setSellyQuestions(draft.questions?.length ? draft.questions : [{ prompt: draft.question, options: [] }]);
+      setSellyAnswers({});
       goToStep(1);
     } catch (error) {
       if (!controller.signal.aborted) {
-        setDraftError(error instanceof Error ? error.message : "Selly couldn’t start a draft. Try again.");
+        setDraftError(error instanceof Error ? error.message : "I couldn’t start a draft. Try again.");
       }
     } finally {
       if (draftRequest.current === controller) {
@@ -180,7 +228,9 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
   function removePhoto(url: string) {
     if (photo?.url === url) {
       stopDraft();
-      setSellyQuestion("");
+      setSellyQuestions([]);
+      setSellyAnswers({});
+      setDimensions(previous => (previous.edited ? previous : { ...blankDimensions, unit: previous.unit }));
     }
     setPhotos(previous => previous.filter(item => item.url !== url));
     setPreviewUrl(undefined);
@@ -192,7 +242,9 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
 
   function makeCover(item: SelectedPhoto) {
     stopDraft();
-    setSellyQuestion("");
+    setSellyQuestions([]);
+    setSellyAnswers({});
+    setDimensions(previous => (previous.edited ? previous : { ...blankDimensions, unit: previous.unit }));
     setPhotos(previous => [item, ...previous.filter(entry => entry.url !== item.url)]);
     attempt.current = null;
   }
@@ -237,7 +289,7 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
     }
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") ?? "").trim();
-    const description = String(form.get("description") ?? "").trim();
+    const description = [String(form.get("description") ?? "").trim(), ...answerDetails].filter(Boolean).join(" ");
     const pickup = String(form.get("pickup_area") ?? "").trim();
     const price = parseHbar(String(form.get("price") ?? "").trim());
     const minimum = String(form.get("minimum") ?? "").trim();
@@ -250,8 +302,19 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
       setError("Enter a title, description and pickup area.");
       return;
     }
+    if (description.length > 1200 || publishedDimensions.length > maxListingDimensionsLength) {
+      setError("Shorten the description or dimensions before publishing.");
+      return;
+    }
     if (step === 1) {
-      setReview({ title, price, pickup, description });
+      setReview({
+        title,
+        price,
+        pickup,
+        description,
+        dimensions: publishedDimensions,
+        dimensionsEstimated: dimensions.estimated,
+      });
       goToStep(2);
       return;
     }
@@ -265,6 +328,8 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
     setError("");
     attempt.current ??= crypto.randomUUID();
     form.set("id", attempt.current);
+    form.set("description", description);
+    form.set("dimensions", publishedDimensions);
     photos.forEach((item, index) => form.append("photo", item.blob, `photo-${index + 1}.jpg`));
 
     try {
@@ -285,7 +350,9 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
       setPriceInput("");
       setItemTitle("");
       setDescription("");
-      setSellyQuestion("");
+      setDimensions(blankDimensions);
+      setSellyQuestions([]);
+      setSellyAnswers({});
       suggested.current = null;
       setReview(undefined);
       setStep(0);
@@ -452,12 +519,12 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
                   disabled={drafting || preparingPhoto}
                   onClick={() => void askSelly()}
                 >
-                  <SparklesIcon aria-hidden="true" /> {drafting ? "Selly is looking…" : "Ask Selly to draft"}
+                  <SparklesIcon aria-hidden="true" /> {drafting ? "I’m looking at your photo…" : "Draft my listing"}
                 </button>
                 <p className={styles.sellyNote} role="status">
                   {drafting
-                    ? "Looking for the item and what a buyer may want to know."
-                    : "Sends your cover photo to Nous to suggest a title and a question."}
+                    ? "I’m looking for details that will help a buyer decide."
+                    : "I’ll use your cover photo to draft the details and estimate the size."}
                 </p>
                 {draftError && (
                   <p className={styles.error} role="alert">
@@ -476,11 +543,43 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
                   Tell me a little about it
                 </h2>
               </div>
-              {sellyQuestion && (
+              {sellyQuestions.length > 0 && (
                 <div className={styles.sellyQuestion} id="selly-description-guide">
-                  <strong>Selly asks</strong>
-                  <p>{sellyQuestion}</p>
-                  <small>Review the suggestions and add what you know.</small>
+                  {sellyQuestions.map(({ prompt, options }, index) => (
+                    <div
+                      key={`${index}:${prompt}`}
+                      className={styles.sellyFollowUp}
+                      role="group"
+                      aria-labelledby={`selly-question-${index}`}
+                    >
+                      <p id={`selly-question-${index}`}>{prompt}</p>
+                      {options.length > 0 && (
+                        <div className={styles.sellyAnswers}>
+                          {options.map(option => (
+                            <button
+                              key={option.label}
+                              type="button"
+                              className={styles.secondary}
+                              aria-pressed={sellyAnswers[index] === option.label}
+                              onClick={() =>
+                                setSellyAnswers(previous => ({
+                                  ...previous,
+                                  [index]: previous[index] === option.label ? "" : option.label,
+                                }))
+                              }
+                            >
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  <small>
+                    {sellyQuestions.some(question => question.options.length)
+                      ? "I’ll add the answers you choose. You can skip them or write your own details."
+                      : "Tell me what you know in the description below."}
+                  </small>
                 </div>
               )}
               <label className={styles.field}>
@@ -507,11 +606,57 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
                   required
                 />
               </label>
-              {!sellyQuestion && (
+              {!sellyQuestions.length && (
                 <p id="selly-description-guide" className={styles.sellyNote}>
                   {descriptionPrompt(itemTitle)}
                 </p>
               )}
+              {answerDetails.length > 0 && <p className={styles.sellyNote}>{answerDetails.join(" ")}</p>}
+              <div className={styles.field}>
+                <label htmlFor="listing-dimensions">
+                  Dimensions <span>Optional</span>
+                </label>
+                <div className={styles.dimensionEntry}>
+                  <input
+                    id="listing-dimensions"
+                    name="dimensions"
+                    placeholder={dimensions.unit === "cm" ? "30 × 20 × 12" : "12 × 8 × 5"}
+                    maxLength={maxListingDimensionsLength}
+                    value={displayedDimensions}
+                    onChange={event =>
+                      setDimensions(previous => ({
+                        ...previous,
+                        value: event.target.value,
+                        sourceUnit: previous.unit,
+                        estimated: false,
+                        edited: true,
+                      }))
+                    }
+                    aria-describedby="dimensions-guide"
+                  />
+                  <select
+                    aria-label="Dimension unit"
+                    value={dimensions.unit}
+                    onChange={event => {
+                      const unit: DimensionUnit = event.target.value === "in" ? "in" : "cm";
+                      setDimensions(previous => ({
+                        ...previous,
+                        unit,
+                        sourceUnit: previous.value ? previous.sourceUnit : unit,
+                      }));
+                    }}
+                  >
+                    <option value="cm">cm</option>
+                    <option value="in">inches</option>
+                  </select>
+                </div>
+                <p className={styles.sellyNote} id="dimensions-guide">
+                  {dimensions.estimated
+                    ? "I estimated this from the photo. Please check the size."
+                    : "Enter the length, width and height where relevant."}
+                </p>
+              </div>
+              <input type="hidden" name="dimensions_estimated" value={dimensions.estimated ? "1" : "0"} />
               <div className={styles.fieldRow}>
                 <label className={styles.field}>
                   Condition
@@ -571,6 +716,12 @@ export function ListingForm({ walletEnabled }: { walletEnabled: boolean }) {
                     <strong>{formatHbar(review.price)}</strong>
                   </div>
                   <p>{review.description}</p>
+                  {review.dimensions && (
+                    <p>
+                      <strong>{review.dimensionsEstimated ? "Estimated dimensions" : "Dimensions"}</strong>{" "}
+                      {review.dimensions}
+                    </p>
+                  )}
                   <p className={styles.sellyNote}>{review.pickup}</p>
                 </div>
               )}

@@ -384,7 +384,7 @@ export function PickupInbox({ side, pack, listingId }: { side: "buy" | "sell"; p
       id={listingId ? undefined : "pickup-coordination"}
     >
       <summary>
-        {listingId ? "Arrange pickup" : side === "sell" ? "Pickup messages" : "Getty’s pickups"}
+        {listingId ? "Arrange pickup" : side === "sell" ? "Pickup messages" : "Your pickups"}
         {unread > 0 && (
           <span className={styles.pickupNew} aria-live="polite">
             {unread} new
@@ -404,16 +404,14 @@ export function PickupInbox({ side, pack, listingId }: { side: "buy" | "sell"; p
               )}
               {needed.length > 0 && (
                 <p>
-                  Getty found{" "}
+                  I found{" "}
                   {needed.length === 1
                     ? `a pickup proposal for ${needed[0].title}`
                     : `${needed.length} pickup proposals`}
                   . Open the thread to accept or ask for a new time.
                 </p>
               )}
-              {pack && !threads.length && (
-                <p>Getty will add each pickup here when its reservation or escrow is ready.</p>
-              )}
+              {pack && !threads.length && <p>I’ll add each pickup here when its reservation or escrow is ready.</p>}
               {pack && scheduled.length > 0 && (
                 <ol aria-label="Agreed pickup order">
                   {scheduled.map(thread => (

@@ -43,7 +43,8 @@ export async function POST(request: Request) {
   const token = request.headers.get("authorization")?.match(/^Bearer ([\w.-]+)$/)?.[1];
   if (!token) return failure("Start a buyer session and try again.", 401);
   if (Number(request.headers.get("content-length")) > 4096) return failure("The example request is too long.", 413);
-  if (!nousConfigured()) return failure("Getty’s examples are unavailable right now. You can type your own goal.", 503);
+  if (!nousConfigured())
+    return failure("I can’t generate an example right now. You can still enter your own goal.", 503);
 
   const body = await request.json().catch(() => null);
   if (!Array.isArray(body?.recent)) return failure("The example request was incomplete.", 400);
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
     if (error) throw new Error("Inventory check failed");
 
     const quota = await marketplaceClient(token).rpc("take_discovery_slot").abortSignal(signal);
-    if (quota.status === 429) return failure("You’ve reached Getty’s request limit for now.", 429);
+    if (quota.status === 429) return failure("I’ve reached my request limit for now.", 429);
     if (quota.status === 401 || quota.status === 403) return failure("Your buyer session expired. Try again.", 401);
     if (quota.error) throw new Error("Could not reserve an example slot");
 
@@ -84,5 +85,5 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof Error && /^[\w ().-]{1,80}$/.test(error.message)) console.warn("Getty example", error.message);
   }
-  return failure("Getty couldn’t write an example just now. Try again or type your own goal.", 503);
+  return failure("I couldn’t write an example just now. Try again or type your own goal.", 503);
 }

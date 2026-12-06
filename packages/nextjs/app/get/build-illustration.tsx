@@ -39,12 +39,12 @@ export function BuildIllustration({ plan }: { plan: DiscoveryPlan }) {
         signal: controller.signal,
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "Getty couldn’t generate a photo preview.");
+      if (!response.ok) throw new Error(data?.error ?? "I couldn’t generate a photo preview.");
       const images: Partial<Record<View, string>> = {};
       for (const key of ["finished", "sequence"] as const) {
         if (typeof data?.[key] === "string" && data[key].startsWith("data:image/webp;base64,")) images[key] = data[key];
       }
-      if (!images.finished && !images.sequence) throw new Error("Getty couldn’t generate a photo preview.");
+      if (!images.finished && !images.sequence) throw new Error("I couldn’t generate a photo preview.");
       if (controller.signal.aborted) return;
       setPreviews(images);
       setView(images.finished ? "finished" : "sequence");
@@ -86,7 +86,7 @@ export function BuildIllustration({ plan }: { plan: DiscoveryPlan }) {
         </>
       ) : (
         <button className={styles.secondary} disabled={pending} type="button" onClick={() => void illustrate()}>
-          {pending ? "Getty is generating photos…" : "Generate photo previews"}
+          {pending ? "I’m generating previews…" : "Generate photo previews"}
         </button>
       )}
       {pending && <p role="status">Creating the finished view and assembly photos from the listings.</p>}

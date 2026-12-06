@@ -144,6 +144,6 @@ export async function POST(request: Request) {
     if (!previews.finished && !previews.sequence) throw new Error("No build images were generated");
     return Response.json(previews, { headers: { "Cache-Control": "no-store" } });
   } catch {
-    return failure("Getty couldn’t generate a photo preview. The written steps are still available.", 503);
+    return failure("I couldn’t generate a photo preview. You can still use the written steps.", 503);
   }
 }

@@ -39,7 +39,7 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || typeof result?.goal !== "string")
-        throw new Error(result?.error ?? "Getty couldn’t write an example. Try again.");
+        throw new Error(result?.error ?? "I couldn’t write an example. Try again.");
       if (goal.value !== originalGoal || budget.value !== originalBudget) return;
       recentExamples.current = [result.goal, ...recentExamples.current].slice(0, 6);
       goal.value = result.goal;
@@ -47,7 +47,7 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       setPlans(undefined);
       goal.focus();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Getty couldn’t write an example. Try again.");
+      setError(error instanceof Error ? error.message : "I couldn’t write an example. Try again.");
     } finally {
       busy.current = false;
       setExampleLoading(false);
@@ -93,7 +93,7 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       <form onSubmit={discover} aria-busy={loading}>
         <fieldset disabled={loading} className={`${styles.discoveryFields} ${styles.formFields}`}>
           <label className={styles.field}>
-            Tell Getty your goal
+            What should I look for?
             <textarea
               name="goal"
               ref={goalInput}
@@ -121,7 +121,7 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
           </div>
           <div className={styles.gettyActions}>
             <button className={styles.primary} type="submit" disabled={exampleLoading}>
-              {loading ? "Getty is planning…" : "Ask Getty"}
+              {loading ? "I’m planning…" : "Find a plan"}
             </button>
             <button className={styles.textButton} type="button" onClick={tryExample} disabled={exampleLoading}>
               Try an example
@@ -134,12 +134,12 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       </a>
       {loading && (
         <p className={styles.discoveryMessage} role="status">
-          Looking for parts that can work together within your budget.
+          I’m looking for parts that can work together within your budget.
         </p>
       )}
       {exampleLoading && (
         <p className={styles.discoveryMessage} role="status">
-          Getty is writing an example…
+          I’m writing an example…
         </p>
       )}
       {error && (
@@ -149,12 +149,12 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       )}
       {plans?.length === 0 && (
         <p className={styles.discoveryMessage} role="status">
-          No verified options fit this goal and budget. Try broadening your goal or searching listings below.
+          I couldn’t find a fit within your budget. Try a broader goal or search the listings below.
         </p>
       )}
       {plans && plans.length > 0 && (
-        <section className={styles.options} aria-label="Getty’s recommendation" aria-live="polite">
-          <h2>Getty’s recommendation</h2>
+        <section className={styles.options} aria-label="My recommendation" aria-live="polite">
+          <h2>Here’s my recommendation</h2>
           {plans.slice(0, 1).map(plan => (
             <article
               className={styles.option}

@@ -5,7 +5,7 @@ const agents = {
   selly: {
     name: "Selly",
     title: "What do you want to sell?",
-    intro: "Let’s turn that spare thing into a good listing.",
+    intro: "Show me what you’re selling. I’ll help you write the listing.",
   },
   getty: {
     name: "Getty",

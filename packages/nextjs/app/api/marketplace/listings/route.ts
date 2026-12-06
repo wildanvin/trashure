@@ -5,6 +5,7 @@ import {
   listingPhotoKey,
   marketplaceClient,
   maxGallerySize,
+  maxListingDimensionsLength,
   maxListingPhotos,
   maxPhotoSize,
   parseHbar,
@@ -41,6 +42,8 @@ export async function POST(request: Request) {
     const id = field("id");
     const title = field("title");
     const description = field("description");
+    const dimensions = field("dimensions");
+    const dimensionsEstimated = Boolean(dimensions && field("dimensions_estimated") === "1");
     const condition = field("condition");
     const pickupArea = field("pickup_area");
     const lore = field("lore");
@@ -64,6 +67,7 @@ export async function POST(request: Request) {
       price === null
     )
       return failure("Check the item details, pickup area and HBAR price.", 400);
+    if (dimensions.length > maxListingDimensionsLength) return failure("Keep dimensions under 80 characters.", 400);
     if (minimumText && (minimum === null || minimum > price)) {
       return failure("The private minimum must be at or below the asking price.", 400);
     }
@@ -122,7 +126,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const { error } = await supabase.rpc("publish_listing_with_gallery", {
+    const { error } = await supabase.rpc("publish_listing_with_dimensions", {
       listing_id: id,
       listing_title: title,
       listing_description: description,
@@ -133,6 +137,8 @@ export async function POST(request: Request) {
       listing_photo_count: photos.length,
       seller_minimum: minimum,
       seller_instructions: instructions || null,
+      listing_dimensions: dimensions || null,
+      listing_dimensions_estimated: dimensionsEstimated,
     });
     if (error?.code === "PT409") return failure(error.message, 409);
     if (error) return failure("The listing could not be published. Try again.", 503);

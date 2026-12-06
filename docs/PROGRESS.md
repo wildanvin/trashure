@@ -575,5 +575,68 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
   A live Nous request produced both the finished-build photo and the
   illustrated assembly sequence.
 
+### Clean catalog for the physical demo — 2026-12-05
+
+- Withdrew 28 published demo listings in the Trashure Supabase project.
+  Removed five closed orders or requests, two closed build packs, ten
+  closed negotiations, and two closed free pickup threads.
+- Checked both Hedera Testnet vaults before cleanup. Kept six order or
+  request records and one build pack that still carry recoverable balances,
+  reserves, or escrow. Accounts, photo files and database configuration
+  were preserved.
+
+### Demo checkout restoration and listing dimensions — 2026-12-05
+
+- Restored Testnet wallet checkout on the public Vercel alias and saved
+  `TRASHURE_TESTNET_FUNDING_UI=1` as a Production environment setting.
+  Verified the reported tripod listing offered wallet connection again.
+- Selly proposes editable dimensions when the photo provides enough
+  information. The listing retains the estimate label if the seller keeps
+  the suggestion. Get shows the published dimensions and Getty uses them
+  for fit checks. Removed provider names from the public Sell copy.
+- Applied `20261206034406_listing_dimensions.sql` to Trashure. A rollback-only
+  check verified dimension storage, idempotent publication, and the existing
+  gallery RPC. Type checking and targeted lint passed.
+- Vercel release `dpl_3D9MxmVt4M5hBz9KRdTuWWGYcQb1` is Ready on the public
+  domain and uses the project-level Testnet setting. A 390-pixel browser
+  check produced a live tripod estimate, submitted edited dimensions in
+  a rehearsal, and confirmed the live checkout could connect a wallet.
+
+### Funding status and vault refresh feedback — 2026-12-05
+
+- Verified two recent buyer deposits and their executor authorizations on
+  Hedera Testnet. Both reserves were queued before signing because the worker
+  had 0.18037665 HBAR against a 0.44095934 HBAR fee budget per reserve.
+- **Check vault** shows a loading state and reports the available, reserved
+  and escrowed amounts on success. The funding status identifies the HBAR
+  reserve stage. Type checking and targeted lint passed.
+- Vercel deployment `dpl_J58eKTdurkxnnygsPMUMLLLKaG16` is Ready on the
+  public Trashure domain. A phone-width browser check confirmed that a manual
+  vault refresh reports all three balances. The pending reserves still need
+  a worker fee top-up.
+- Verified a 10 HBAR Testnet top-up and both subsequent reserve receipts.
+  The worker had 9.58417645 HBAR after the two reserves. The tripod and
+  missing-item deadlines passed with 0.05 HBAR and 0.01 HBAR, respectively,
+  still reserved and available for release from their vaults.
+
+### Testing allowance and conversational listing flow — 2026-12-06
+
+- Two active sessions reached the old six-call hourly inference limit.
+  Applied `20261206054838_demo_inference_allowance.sql` to Trashure, raising
+  the allowance to 60 per identity per hour and 300 per UTC day across the
+  project. A rollback-only check verified that both previous thresholds
+  can be exceeded.
+- Selly and Getty now address the user in first person. Selly drafts
+  buyer-focused descriptions and asks up to two item-specific questions
+  with optional answers. The selected answers carry into listing review.
+  Sell and listing detail both support switching numeric measurements
+  between centimeters and inches.
+- Next.js type checking and lint passed. Verified representative unit
+  conversions and legacy free-form dimension handling.
+- Vercel deployment `dpl_AxDciaBXbTLE8ZW8vztjf7FSZ1NM` is live. A
+  390-pixel browser check used the real tripod photo, confirmed an
+  item-specific question and carried a selected answer and converted
+  dimensions through review. The buyer unit switch also worked.
+
 Record exact commands, test results, blockers and next
 actions here after each milestone.
