@@ -14,11 +14,11 @@ flowchart TD
     Choose --> Free[Free item: reserve for pickup]
     Choose --> Checkout[Paid item: buy at the posted price]
     Missing --> Request[Buyer opens Fund a missing item]
-    Checkout --> Reserve[Buyer funds a vault and authorizes a cap]
+    Checkout --> Reserve[One wallet transaction funds the vault and authorizes a cap]
     Request --> Reserve
     Reserve --> Path{How did this start?}
     Path -->|Direct purchase| Escrow[Worker moves the purchase price into escrow]
-    Path -->|Missing item| Match[Seller matches a paid listing to the request]
+    Path -->|Missing item| Match[Seller finds the funded request on Sell and matches a paid listing]
     Match --> Negotiate[Agents negotiate within the funded budget]
     Negotiate -->|Agreement| Escrow
     Negotiate -->|No agreement| Match
@@ -29,7 +29,7 @@ flowchart TD
 ```
 
 - **Buy an existing listing.** The seller verifies a payout wallet before publishing a paid item. The buyer opens the listing, chooses **Buy**, and approves the posted price. Trashure holds the item while the buyer sets up escrow. The seller can see the order in **Sell → Orders & payouts**.
-- **Request a missing item.** From the Buyer Agent’s plan, open the suggested funded request or enter the item under **Get → Orders & funded requests**. Once the reserve confirms, the seller selects an available paid listing and chooses **Have my agent negotiate**. Any difference between the reserved budget and the agreed price returns to the buyer’s available vault balance.
+- **Request a missing item.** From the Buyer Agent’s plan, open a suggested funded request or enter the item under **Get → Orders & funded requests**. **Fund and publish request** opens one Testnet transaction after wallet verification. When the worker confirms the reserve, the request appears under **Sell → Funded buyer requests**. The seller selects a paid listing and chooses **Have Selly negotiate**. Any difference between the reserved budget and the agreed price returns to the buyer’s available vault balance.
 - **Get a free item.** Choose **Reserve for free pickup** to create a 30-minute hold and a private thread. The seller proposes the meeting time and place in **Pickup messages**. The buyer accepts or asks for another time, then travels to the seller’s pickup point and marks the item collected. A seller proposal gives the buyer at least two hours to respond. Accepting holds the item through two hours after the agreed time. Before collection either person can release the hold. Free pickup uses neither a wallet nor escrow.
 - **Get a Getty build.** Choose **Get this build** on an assembly plan. Review all listed parts and enter a limit for each missing item you want to request. Trashure checks current prices and holds the paid listings while you set up one vault. Approving the pack queues each purchase at its posted price and publishes the missing-item requests you funded. Free parts get a pickup hold. Each paid order has its own status, pickup confirmation and refund. A missing item still needs a seller match before it becomes an order.
 
@@ -63,8 +63,8 @@ sequenceDiagram
     end
     App->>DB: Record the action and queue work
     DB->>Worker: Wake the appropriate worker
-    Buyer->>H: Sign vault creation, deposit and spending cap
-    Buyer->>App: Approve and buy or publish a missing-item request
+    Buyer->>H: Sign one transaction for vault creation, deposit and spending cap
+    H-->>App: Confirm the vault setup receipt
     App->>DB: Queue the reserve
     DB->>Worker: Wake the funding worker
     Worker->>H: Reserve HBAR within the approved cap
@@ -88,7 +88,7 @@ Supabase holds marketplace records and durable jobs. The Vercel workers validate
 | Publish with a photo | Sell | The listing opens from Get and shows the photo |
 | Browse and plan | Get search or Plan a project with your Buyer Agent | Builds list actual parts, suggested assembly, and missing materials |
 | Direct purchase | Open a paid listing and choose Buy | The posted price goes into escrow and the receipt appears |
-| Fund a missing item | Get → Orders & funded requests | The seller sees an open request after the reserve confirms |
+| Fund a missing item | Get → Orders & funded requests | The request is visible under Sell → Funded buyer requests after the reserve confirms |
 | Settle a purchase | Get → Orders & funded requests, then Sell → Orders & payouts | Collection confirms, then the seller sees and claims the payout |
 | Cancel an open funded request | Open its Testnet vault and choose Manage vault | The reserve returns to the buyer’s available HBAR |
 | Release funds after expiry | Get → Orders & funded requests | Refund expired escrow or release the expired reserve, then withdraw available HBAR |

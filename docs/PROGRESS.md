@@ -550,5 +550,30 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
   Two taps at a 390-pixel viewport filled different one-sentence goals.
   The budget was 0.006 HBAR and the goal remained editable.
 
+### One Getty plan, seller request board and one-approval funding
+
+- Getty returns a single verified recommendation. Isometric step diagrams
+  show numbered parts and movement arrows. The photo-based assembly
+  preview uses a consistent three-quarter view and reference materials.
+- **Sell → Funded buyer requests** shows open requests before the private
+  orders and payouts section. Sellers can match one of their paid listings
+  to a request and start agent negotiation.
+- Removed the scaffold ERC20 and HTS examples and their deploy scripts.
+  Added the tagged `TrashureProtocol` deployment. The HBAR units probe and
+  settlement test fixtures remain available for verification.
+- Deployed the new Testnet vault at
+  `0xac34d9124fde1f647a642a5b20ced75b463f9e9a`. New vault setup creates the
+  project, deposits HBAR and sets the executor caps in one transaction.
+  Existing projects and payouts continue on their original vault.
+- The 29 local contract tests passed. A Hedera Testnet smoke check verified
+  the buyer, 0.001 HBAR deposit, caps and expiry from one receipt, then
+  withdrew all of its test principal.
+- Vercel build `dpl_CP7wDnwywYfifnWh7qVvjbisfNp9` is Ready at the public
+  Trashure hostname. It frames each diagram around the parts in that step.
+- A mobile-width browser check verified one live Getty recommendation and
+  the publicly visible Sell board with Orders & payouts closed.
+  A live Nous request produced both the finished-build photo and the
+  illustrated assembly sequence.
+
 Record exact commands, test results, blockers and next
 actions here after each milestone.

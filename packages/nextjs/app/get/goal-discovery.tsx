@@ -153,9 +153,9 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
         </p>
       )}
       {plans && plans.length > 0 && (
-        <section className={styles.options} aria-label="Buyer Agent options" aria-live="polite">
-          <h2>Getty’s plans</h2>
-          {plans.map(plan => (
+        <section className={styles.options} aria-label="Getty’s recommendation" aria-live="polite">
+          <h2>Getty’s recommendation</h2>
+          {plans.slice(0, 1).map(plan => (
             <article
               className={styles.option}
               key={`${plan.kind}:${plan.idea ?? ""}:${plan.items.map(item => item.id).join(",")}`}
@@ -193,24 +193,12 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
                     {plan.steps.map((step, index) => (
                       <li key={`${index}:${step}`}>
                         <p>{step}</p>
+                        {plan.sketches?.[index] && (
+                          <BuildSketchFigure sketch={plan.sketches[index]} items={plan.items} />
+                        )}
                       </li>
                     ))}
                   </ol>
-                  {plan.sketches?.some(Boolean) && (
-                    <details className={styles.sketchDetails}>
-                      <summary>Numbered diagrams</summary>
-                      <ol className={styles.buildSteps}>
-                        {plan.sketches.map(
-                          (sketch, index) =>
-                            sketch && (
-                              <li key={index} value={index + 1}>
-                                <BuildSketchFigure sketch={sketch} items={plan.items} />
-                              </li>
-                            ),
-                        )}
-                      </ol>
-                    </details>
-                  )}
                 </div>
               )}
               {plan.tools?.length > 0 && (

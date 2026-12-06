@@ -47,6 +47,57 @@ describe("TrashureProtocol", function () {
     return { ...fixture, requestId, requestDeadline, collectionDeadline: requestDeadline + 1_800 };
   }
 
+  it("creates, funds, and authorizes a buyer-owned project in one transaction", async function () {
+    const [buyer, executor, seller] = await ethers.getSigners();
+    const vault = await ethers.deployContract("TrashureProtocol");
+    const expiry = (await time.latest()) + 3_600;
+    const value = 10n * nativeUnitsPerTinybar;
+    const project = await vault.openFundedProject.staticCall(salt, executor.address, 6n, expiry, { value });
+    await expect(vault.openFundedProject(salt, executor.address, 6n, expiry, { value }))
+      .to.emit(vault, "ProjectCreated")
+      .withArgs(project, buyer.address)
+      .and.to.emit(vault, "Deposited")
+      .withArgs(project, 10n)
+      .and.to.emit(vault, "AgentAuthorized")
+      .withArgs(project, executor.address, 10n, 6n, expiry);
+    await expect(vault.openFundedProject(salt, executor.address, 6n, expiry, { value })).to.be.revertedWithCustomError(
+      vault,
+      "ProjectAlreadyExists",
+    );
+    const agent = vault.connect(executor);
+    const request = [project, ...requestTerms("atomic", 6n, expiry)] as const;
+    await expect(agent.createRequest(project, ...requestTerms("too much", 7n, expiry))).to.be.revertedWithCustomError(
+      vault,
+      "PerCommitCapExceeded",
+    );
+    const requestId = await agent.createRequest.staticCall(...request);
+    await agent.createRequest(...request);
+    const order = [requestId, ...orderTerms(seller.address, 5n, expiry)] as const;
+    const orderId = await agent.convertRequestToOrder.staticCall(...order);
+    await agent.convertRequestToOrder(...order);
+    await vault.confirmCollection(orderId);
+    expect(await vault.claimablePayments(seller.address)).to.equal(5n);
+    await vault.connect(seller).claimPayment();
+    await vault.withdrawAvailable(project, 5n);
+    expect(await ethers.provider.getBalance(await vault.getAddress())).to.equal(0n);
+  });
+
+  it("rolls back the project and payment when one-step authorization fails", async function () {
+    const [buyer, executor] = await ethers.getSigners();
+    const vault = await ethers.deployContract("TrashureProtocol");
+    const expiry = (await time.latest()) + 3_600;
+    const value = nativeUnitsPerTinybar;
+    const project = ethers.keccak256(
+      ethers.AbiCoder.defaultAbiCoder().encode(["address", "bytes32"], [buyer.address, salt]),
+    );
+    await expect(vault.openFundedProject(salt, executor.address, 2n, expiry, { value })).to.be.revertedWithCustomError(
+      vault,
+      "InvalidAuthorization",
+    );
+    expect((await vault.projects(project)).owner).to.equal(ethers.ZeroAddress);
+    expect(await ethers.provider.getBalance(await vault.getAddress())).to.equal(0n);
+  });
+
   it("isolates project IDs and vault balances by owner", async function () {
     const { vault, owner, other, projectId } = await loadFixture(deployVault);
     const otherProjectId = await vault.connect(other).createProject.staticCall(salt);

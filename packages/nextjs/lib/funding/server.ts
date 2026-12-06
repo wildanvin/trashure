@@ -1,4 +1,4 @@
-import { fundedRequestIds, fundingChain, fundingTerms, vaultAbi, vaultAddress } from "./protocol";
+import { fundedRequestIds, fundingChain, fundingTerms, knownVault, projectVault, vaultAbi } from "./protocol";
 import "server-only";
 import {
   type Address,
@@ -13,6 +13,7 @@ import {
   isAddressEqual,
   keccak256,
   parseEventLogs,
+  parseTransaction,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
@@ -34,7 +35,6 @@ export type FundingJob = {
   collectBy: number | null;
 };
 
-const contract = { abi: vaultAbi, address: vaultAddress } as const;
 const transport = http(process.env.TRASHURE_FUNDING_RPC_URL || "https://testnet.hashio.io/api", {
   timeout: 7000,
   retryCount: 0,
@@ -55,6 +55,7 @@ export function fundingSecret() {
 export async function walletOutcome(id: string, buyer: Address, outcome: "cancelled" | "settled", packId?: string) {
   if ((await ledger.getChainId()) !== fundingChain.id) return false;
   const ids = fundedRequestIds(id, buyer, packId);
+  const contract = { abi: vaultAbi, address: await projectVault(ledger, ids.projectId) } as const;
   if (outcome === "cancelled") {
     const [project, , , , state] = await ledger.readContract({
       ...contract,
@@ -78,11 +79,12 @@ function assertPresent<T>(value: T | null, field: string): T {
 
 class RejectedCommitment extends Error {}
 
-function commitment(job: FundingJob) {
+function commitment(job: FundingJob, vault: Address) {
   const ids = fundedRequestIds(job.id, job.buyer, job.packId);
+  const contract = { abi: vaultAbi, address: vault } as const;
   const budget = BigInt(job.budget);
   if (job.step === "reserve") {
-    const terms = fundingTerms(["request", job.id, job.goal, job.budget, String(job.expires)]);
+    const terms = fundingTerms(vault, ["request", job.id, job.goal, job.budget, String(job.expires)]);
     return {
       ids,
       amount: budget,
@@ -99,7 +101,7 @@ function commitment(job: FundingJob) {
   const seller = assertPresent(job.seller, "seller");
   const amount = BigInt(assertPresent(job.amount, "agreed price"));
   const expiry = BigInt(assertPresent(job.collectBy, "collection deadline"));
-  const terms = fundingTerms([
+  const terms = fundingTerms(vault, [
     "escrow",
     job.id,
     job.negotiation ?? job.id,
@@ -136,8 +138,12 @@ export async function executeFunding(job: FundingJob, stage: (wire: Hex) => Prom
   if (!account) throw new Error("Testnet executor is unavailable");
   if ((await ledger.getChainId()) !== fundingChain.id) throw new Error("Wrong chain");
   try {
-    const action = commitment(job);
     let wire = job.wire;
+    const ids = fundedRequestIds(job.id, job.buyer, job.packId);
+    const vault = wire ? parseTransaction(wire).to : await projectVault(ledger, ids.projectId);
+    if (!vault || !knownVault(vault)) throw new Error("Unknown funding vault");
+    const contract = { abi: vaultAbi, address: vault } as const;
+    const action = commitment(job, vault);
     if (!wire) {
       if (job.expires <= Math.floor(Date.now() / 1000)) throw new RejectedCommitment("Request deadline passed");
       const data = encodeFunctionData(action.call);
@@ -157,7 +163,7 @@ export async function executeFunding(job: FundingJob, stage: (wire: Hex) => Prom
         throw error;
       }
       const [gasEstimate, gasPrice, nonce, balance] = await Promise.all([
-        ledger.estimateGas({ to: vaultAddress, data, account: account.address }),
+        ledger.estimateGas({ to: vault, data, account: account.address }),
         ledger.getGasPrice(),
         ledger.getTransactionCount({ address: account.address, blockTag: "pending" }),
         ledger.getBalance({ address: account.address }),
@@ -169,7 +175,7 @@ export async function executeFunding(job: FundingJob, stage: (wire: Hex) => Prom
       wire = await account.signTransaction({
         chainId: fundingChain.id,
         type: "legacy",
-        to: vaultAddress,
+        to: vault,
         data,
         gas,
         gasPrice,
@@ -193,10 +199,10 @@ export async function executeFunding(job: FundingJob, stage: (wire: Hex) => Prom
       if (!receipt) return { outcome: "retry" } as const;
     }
     if (receipt.status === "reverted") return { outcome: "rejected" } as const;
-    if (!receipt.to || !isAddressEqual(receipt.to, vaultAddress) || !isAddressEqual(receipt.from, account.address)) {
+    if (!receipt.to || !isAddressEqual(receipt.to, vault) || !isAddressEqual(receipt.from, account.address)) {
       throw new Error("Receipt account mismatch");
     }
-    const logs = receipt.logs.filter(log => isAddressEqual(log.address, vaultAddress));
+    const logs = receipt.logs.filter(log => isAddressEqual(log.address, vault));
 
     if (job.step === "reserve") {
       const created = parseEventLogs({ abi: vaultAbi, eventName: "RequestCreated", logs });

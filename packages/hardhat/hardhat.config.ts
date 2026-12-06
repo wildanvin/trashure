@@ -25,6 +25,7 @@ import generateTsAbis from "./scripts/generateTsAbis";
 
 // Hedera testnet JSON-RPC URL.
 const hederaRpcUrl = process.env.HEDERA_RPC_URL || "https://testnet.hashio.io/api";
+const hederaFork = { url: hederaRpcUrl, chainId: 296, workerPort: 10001 };
 
 // Deployer key: run `npm run account:generate` or `npm run account:import`, or set __RUNTIME_DEPLOYER_PRIVATE_KEY at runtime.
 const deployerPrivateKey = process.env.__RUNTIME_DEPLOYER_PRIVATE_KEY;
@@ -52,12 +53,7 @@ const config: HardhatUserConfig = {
   networks: {
     hardhat: {
       chainId: 31337,
-      forking: {
-        url: hederaRpcUrl,
-        // @ts-expect-error - custom property for hedera-forking plugin
-        chainId: 296,
-        workerPort: 10001,
-      },
+      ...(process.env.HEDERA_FORKING === "true" && { forking: hederaFork }),
     },
     hederaTestnet: {
       url: hederaRpcUrl,

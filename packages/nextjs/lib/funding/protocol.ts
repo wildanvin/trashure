@@ -1,8 +1,20 @@
-import { type Address, type Hex, encodeAbiParameters, keccak256, parseAbi, stringToHex } from "viem";
+import {
+  type Address,
+  type Hex,
+  type PublicClient,
+  encodeAbiParameters,
+  isAddressEqual,
+  keccak256,
+  parseAbi,
+  stringToHex,
+  zeroAddress,
+} from "viem";
 import { hederaTestnet } from "viem/chains";
 
 export const fundingChain = hederaTestnet;
-export const vaultAddress = "0x216f4c8b265c558000204c04f3515157fb3da2eb" as const;
+export const legacyVaultAddress = "0x216f4c8b265c558000204c04f3515157fb3da2eb" as const;
+export const atomicVaultAddress = "0xac34d9124fde1f647a642a5b20ced75b463f9e9a" as const;
+export const vaultAddresses: readonly Address[] = [legacyVaultAddress, atomicVaultAddress];
 export const tinybarToRpc = 10_000_000_000n;
 
 export const vaultAbi = parseAbi([
@@ -12,6 +24,7 @@ export const vaultAbi = parseAbi([
   "function escrowOrders(bytes32) view returns (bytes32 projectId,bytes32 requestId,address seller,uint256 amount,uint256 expiry,bytes32 termsHash,uint8 status)",
   "function claimablePayments(address seller) view returns (uint256)",
   "function createProject(bytes32 salt) returns (bytes32)",
+  "function openFundedProject(bytes32 salt,address executor,uint256 perCommitCap,uint256 expiry) payable returns (bytes32)",
   "function deposit(bytes32 projectId) payable",
   "function authorizeAgent(bytes32 projectId,address executor,uint256 totalCap,uint256 perCommitCap,uint256 expiry)",
   "function revokeAgent(bytes32 projectId)",
@@ -61,8 +74,22 @@ export function fundedRequestIds(id: string, owner: Address, packId?: string | n
   };
 }
 
-export function fundingTerms(parts: string[]) {
-  return digest(JSON.stringify(["Trashure", fundingChain.id, vaultAddress, ...parts]));
+export function knownVault(address: Address) {
+  return vaultAddresses.some(vault => isAddressEqual(address, vault));
+}
+
+export async function projectVault(ledger: Pick<PublicClient, "readContract">, projectId: Hex) {
+  const [owner] = await ledger.readContract({
+    address: legacyVaultAddress,
+    abi: vaultAbi,
+    functionName: "projects",
+    args: [projectId],
+  });
+  return isAddressEqual(owner, zeroAddress) ? atomicVaultAddress : legacyVaultAddress;
+}
+
+export function fundingTerms(vault: Address, parts: string[]) {
+  return digest(JSON.stringify(["Trashure", fundingChain.id, vault.toLowerCase(), ...parts]));
 }
 
 export function hashscanTransaction(hash: string) {

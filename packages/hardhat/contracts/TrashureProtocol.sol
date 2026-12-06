@@ -134,6 +134,23 @@ contract TrashureProtocol is ReentrancyGuard {
     }
 
     function createProject(bytes32 salt) external returns (bytes32 projectId) {
+        return _createProject(salt);
+    }
+
+    /// @notice Sets up a new owner-controlled project and caps the executor at the amount paid.
+    function openFundedProject(
+        bytes32 salt,
+        address executor,
+        uint256 perCommitCap,
+        uint256 expiry
+    ) external payable returns (bytes32 projectId) {
+        projectId = _createProject(salt);
+        Project storage project = projects[projectId];
+        uint256 amount = _deposit(projectId, project);
+        _authorizeAgent(projectId, project, executor, amount, perCommitCap, expiry);
+    }
+
+    function _createProject(bytes32 salt) private returns (bytes32 projectId) {
         projectId = keccak256(abi.encode(msg.sender, salt));
         Project storage project = projects[projectId];
         if (project.owner != address(0)) revert ProjectAlreadyExists();
@@ -143,10 +160,13 @@ contract TrashureProtocol is ReentrancyGuard {
     }
 
     function deposit(bytes32 projectId) external payable {
-        Project storage project = _ownedProject(projectId);
+        _deposit(projectId, _ownedProject(projectId));
+    }
+
+    function _deposit(bytes32 projectId, Project storage project) private returns (uint256 amount) {
         if (msg.value == 0 || msg.value % nativeUnitsPerTinybar != 0) revert InvalidAmount();
 
-        uint256 amount = msg.value / nativeUnitsPerTinybar;
+        amount = msg.value / nativeUnitsPerTinybar;
         project.available += amount;
         emit Deposited(projectId, amount);
     }
@@ -158,7 +178,17 @@ contract TrashureProtocol is ReentrancyGuard {
         uint256 perCommitCap,
         uint256 expiry
     ) external {
-        Project storage project = _ownedProject(projectId);
+        _authorizeAgent(projectId, _ownedProject(projectId), executor, totalCap, perCommitCap, expiry);
+    }
+
+    function _authorizeAgent(
+        bytes32 projectId,
+        Project storage project,
+        address executor,
+        uint256 totalCap,
+        uint256 perCommitCap,
+        uint256 expiry
+    ) private {
         if (
             executor == address(0) ||
             executor == project.owner ||

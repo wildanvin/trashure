@@ -8,6 +8,29 @@ Native HBAR only. Public testnet chain 296.
 Local Hardhat chain 31337 for development.
 No ERC20 issuance, HTS token, SaucerSwap or HCS dependency.
 
+## Deploy TrashureProtocol
+
+The one-approval Testnet vault is at
+`0xac34d9124fde1f647a642a5b20ced75b463f9e9a`.
+The earlier vault still handles the projects and payouts it holds.
+
+Run the dedicated Hardhat deployment with an encrypted, funded Testnet deployer.
+
+```sh
+npm run hardhat:deploy -- --network hederaTestnet --tags TrashureProtocol
+```
+
+For automation, pass `__RUNTIME_DEPLOYER_PRIVATE_KEY` through a private
+environment file to the workspace's `hardhat deploy` command. The deployment
+task records the receipt and regenerates the scaffold contract declarations.
+The original vault was deployed by `scripts/checkTrashureProtocol.ts`.
+
+`openFundedProject` creates a project owned by the signing wallet, deposits
+the supplied HBAR and sets the total authorization cap to that deposit. The
+per-commitment cap and expiry travel in the same transaction. The worker
+then reserves funds and confirms publication. First-time wallet ownership
+verification remains a message signature with no HBAR fee.
+
 ## Amount units: first proof of concept
 
 HBAR has 8 native decimals. EVM JSON-RPC exposes

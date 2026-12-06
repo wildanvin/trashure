@@ -442,8 +442,7 @@
   flex-wrap: wrap;
   gap: 4px;
 }
-.previewTabs button,
-.sketchDetails summary {
+.previewTabs button {
   min-height: 44px;
   padding: 10px 12px;
   font-size: 0.85rem;
@@ -536,26 +535,27 @@
 .buildSketch {
   display: block;
   width: 100%;
-  max-width: 380px;
+  max-width: 560px;
   height: auto;
   margin-bottom: 8px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background-color: #efefe3;
-  background-image: radial-gradient(#d0d8c2 0.7px, transparent 0.85px);
-  background-size: 12px 12px;
+  background-color: #f2efe6;
+  background-image: repeating-linear-gradient(29deg, transparent 0 23px, #dcdace 24px 25px, transparent 26px 48px);
 }
 .sketchObject {
-  fill: #dbe4cd;
-  stroke: var(--accent);
-  stroke-width: 1.6px;
+  stroke: #34463c;
+  stroke-width: 1.2px;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.sketchSide {
+  filter: brightness(0.81);
+}
 .sketchArrow {
   fill: none;
-  stroke: #925328;
-  stroke-width: 1.7px;
+  stroke: #9b4e2b;
+  stroke-width: 2.8px;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

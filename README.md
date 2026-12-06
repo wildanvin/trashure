@@ -15,11 +15,12 @@ operations on Hedera.
 
 Sellers can ask Selly to draft item details from a photo and publish in
 Sell. In Get, buyers can buy available
-listings at the posted price or ask the Buyer Agent to design a build
+listings at the posted price or ask the Buyer Agent for a build
 from several real listings. The Buyer Agent suggests parts, illustrated
 assembly steps, tools and checks. Buyers can fund a request for a missing item and
-let the agents negotiate once a seller matches it. Both paid paths use
-the same Hedera Testnet vault and escrow. Get shows
+let the agents negotiate once a seller matches it under **Funded buyer requests**
+on Sell. One Hedera Testnet transaction sets up each new funded vault
+and caps Getty's spending. Get shows
 the order's collection state, and Sell shows the payout wallet's
 claimable HBAR. The current Vercel deployment enables these controls
 for Hedera Testnet testing. The MetaMask domain review is pending.
@@ -89,7 +90,7 @@ to the SHA-256 of that hex string and `endpoint` to the deployment's
 HTTPS `/api/internal/negotiation` URL. The migration creates the
 separate wake credential in Supabase Vault and schedules recovery.
 
-The funded-request worker uses the existing Hedera Testnet vault.
+The funded-request worker uses each project's Hedera Testnet vault.
 Set `TRASHURE_TESTNET_EXECUTOR_KEY` to a dedicated, funded testnet
 executor's key and `TRASHURE_FUNDING_SECRET` to a fresh 32-byte random
 value encoded as lowercase hex. Keep both settings server-side. Set

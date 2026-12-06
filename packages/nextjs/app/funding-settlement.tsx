@@ -18,14 +18,21 @@ import {
 } from "viem";
 import { useAccount, usePublicClient, useSendTransaction } from "wagmi";
 import { reconcileWalletOutcome } from "~~/lib/funding/client";
-import { fundedRequestIds, fundingChain, hashscanTransaction, vaultAbi, vaultAddress } from "~~/lib/funding/protocol";
+import {
+  fundedRequestIds,
+  fundingChain,
+  hashscanTransaction,
+  knownVault,
+  legacyVaultAddress,
+  vaultAbi,
+  vaultAddresses,
+} from "~~/lib/funding/protocol";
 import { formatHbar } from "~~/lib/marketplace";
 
-const contract = { address: vaultAddress, abi: vaultAbi } as const;
 const settlementKey = "trashure-testnet-settlement";
 const validHash = (value: string): value is Hex => /^0x[0-9a-fA-F]{64}$/.test(value);
-const vaultLogs = (receipt: TransactionReceipt) =>
-  receipt.logs.filter(log => isAddressEqual(log.address, vaultAddress));
+const vaultLogs = (receipt: TransactionReceipt, vault: Address) =>
+  receipt.logs.filter(log => isAddressEqual(log.address, vault));
 const gasMessage = "Add Hedera Testnet HBAR to this wallet for transaction fees, then try again.";
 
 function ReceiptLink({ hash, children }: { hash: Hex; children: React.ReactNode }) {
@@ -40,6 +47,7 @@ function useSettlementWrite(
   key: string,
   wallet: Address,
   enabled: boolean,
+  vault: Address,
   matches: (receipt: TransactionReceipt) => boolean,
 ) {
   const ledger = usePublicClient({ chainId: fundingChain.id });
@@ -60,15 +68,12 @@ function useSettlementWrite(
   }, [key, storageKey]);
 
   const receipt = useQuery({
-    queryKey: [settlementKey, "receipt", key, hash],
+    queryKey: [settlementKey, "receipt", key, hash, vault],
     enabled: Boolean(hash && ledger),
     queryFn: async () => {
       const result = await ledger!.getTransactionReceipt({ hash: hash! });
       if (result.status === "reverted") return "reverted";
-      return result.to &&
-        isAddressEqual(result.to, vaultAddress) &&
-        isAddressEqual(result.from, wallet) &&
-        matches(result)
+      return result.to && isAddressEqual(result.to, vault) && isAddressEqual(result.from, wallet) && matches(result)
         ? "confirmed"
         : "unverified";
     },
@@ -107,8 +112,8 @@ function useSettlementWrite(
         setError(gasMessage);
         return;
       }
-      await ledger.call({ account: wallet, to: vaultAddress, data });
-      const tx = await sendTransactionAsync({ account: wallet, to: vaultAddress, data, chainId: fundingChain.id });
+      await ledger.call({ account: wallet, to: vault, data });
+      const tx = await sendTransactionAsync({ account: wallet, to: vault, data, chainId: fundingChain.id });
       localStorage.setItem(storageKey, tx);
       setSubmission({ key, hash: tx });
     } catch (failure) {
@@ -174,19 +179,14 @@ export function OrderSettlement({
     enabled: Boolean(ledger && validHash(escrowHash)),
     queryFn: async () => {
       const receipt = await ledger!.getTransactionReceipt({ hash: escrowHash as Hex });
+      const vault = receipt.to;
+      if (receipt.status !== "success" || !vault || !knownVault(vault)) throw new Error("Invalid escrow contract");
       const [converted, ...rest] = parseEventLogs({
         abi: vaultAbi,
         eventName: "RequestConverted",
-        logs: vaultLogs(receipt),
+        logs: vaultLogs(receipt, vault),
       });
-      if (
-        receipt.status !== "success" ||
-        !receipt.to ||
-        !isAddressEqual(receipt.to, vaultAddress) ||
-        !converted ||
-        rest.length ||
-        String(converted.args.amount) !== expectedAmount
-      ) {
+      if (!converted || rest.length || String(converted.args.amount) !== expectedAmount) {
         throw new Error("Invalid escrow receipt");
       }
       if (buyerWallet) {
@@ -198,17 +198,22 @@ export function OrderSettlement({
         )
           throw new Error("Escrow receipt belongs to another order");
       }
-      return converted.args;
+      return { ...converted.args, vault };
     },
     staleTime: Infinity,
   });
   const conversion = source.data;
   const order = useQuery({
-    queryKey: [settlementKey, "order", conversion?.orderId],
+    queryKey: [settlementKey, "order", conversion?.vault, conversion?.orderId],
     enabled: Boolean(ledger && conversion),
     queryFn: async () => {
       const [result, block] = await Promise.all([
-        ledger!.readContract({ ...contract, functionName: "escrowOrders", args: [conversion!.orderId] }),
+        ledger!.readContract({
+          address: conversion!.vault,
+          abi: vaultAbi,
+          functionName: "escrowOrders",
+          args: [conversion!.orderId],
+        }),
         ledger!.getBlock({ blockTag: "latest" }),
       ]);
       const [project, request, seller, amount, expires, , status] = result;
@@ -273,6 +278,7 @@ export function OrderSettlement({
       {buyerWallet && (
         <BuyerSettlement
           wallet={buyerWallet}
+          vault={conversion.vault}
           enabled={walletEnabled}
           orderId={conversion.orderId}
           amount={conversion.amount}
@@ -286,6 +292,7 @@ export function OrderSettlement({
 
 function BuyerSettlement({
   wallet,
+  vault,
   enabled,
   orderId,
   amount,
@@ -293,6 +300,7 @@ function BuyerSettlement({
   expired,
 }: {
   wallet: Address;
+  vault: Address;
   enabled: boolean;
   orderId: Hex;
   amount: bigint;
@@ -302,11 +310,11 @@ function BuyerSettlement({
   const { address, chainId } = useAccount();
   const [received, setReceived] = useState(false);
   const connected = Boolean(enabled && address && isAddressEqual(address, wallet) && chainId === fundingChain.id);
-  const tx = useSettlementWrite(orderId, wallet, connected, receipt =>
+  const tx = useSettlementWrite(orderId, wallet, connected, vault, receipt =>
     parseEventLogs({
       abi: vaultAbi,
       eventName: ["CollectionConfirmed", "OrderRefunded"],
-      logs: vaultLogs(receipt),
+      logs: vaultLogs(receipt, vault),
     }).some(event => event.args.orderId === orderId && event.args.amount === amount),
   );
 
@@ -348,24 +356,37 @@ function BuyerSettlement({
 }
 
 export function SellerClaims({ wallet, enabled }: { wallet: Address; enabled: boolean }) {
+  return vaultAddresses.map(vault => <VaultSellerClaims key={vault} vault={vault} wallet={wallet} enabled={enabled} />);
+}
+
+function VaultSellerClaims({ vault, wallet, enabled }: { vault: Address; wallet: Address; enabled: boolean }) {
   const { address, chainId } = useAccount();
   const ledger = usePublicClient({ chainId: fundingChain.id });
   const connected = Boolean(enabled && address && isAddressEqual(address, wallet) && chainId === fundingChain.id);
   const balance = useQuery({
-    queryKey: [settlementKey, "balance", wallet],
+    queryKey: [settlementKey, "balance", wallet, vault],
     enabled: Boolean(ledger),
-    queryFn: () => ledger!.readContract({ ...contract, functionName: "claimablePayments", args: [wallet] }),
+    queryFn: () =>
+      ledger!.readContract({
+        address: vault,
+        abi: vaultAbi,
+        functionName: "claimablePayments",
+        args: [wallet],
+      }),
     refetchInterval: 12_000,
   });
-  const tx = useSettlementWrite(wallet.toLowerCase(), wallet, connected, receipt =>
-    parseEventLogs({ abi: vaultAbi, eventName: "PaymentClaimed", logs: vaultLogs(receipt) }).some(
+  const legacy = isAddressEqual(vault, legacyVaultAddress);
+  const key = legacy ? wallet.toLowerCase() : `${vault}:${wallet.toLowerCase()}`;
+  const tx = useSettlementWrite(key, wallet, connected, vault, receipt =>
+    parseEventLogs({ abi: vaultAbi, eventName: "PaymentClaimed", logs: vaultLogs(receipt, vault) }).some(
       event => isAddressEqual(event.args.seller, wallet) && event.args.amount > 0n,
     ),
   );
   const amount = balance.data ?? 0n;
+  if (legacy && balance.isSuccess && amount === 0n && !tx.hash) return null;
   return (
     <section className={styles.payoutCard} aria-label="Seller payouts">
-      <h3>Payout balance</h3>
+      <h3>{legacy ? "Payouts from earlier orders" : "Payout balance"}</h3>
       <p>
         {balance.isError ? (
           "The payout balance is temporarily unavailable."

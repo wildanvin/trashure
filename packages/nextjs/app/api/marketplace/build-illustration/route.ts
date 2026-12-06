@@ -16,7 +16,7 @@ async function buildPhoto(kind: Picture, description: string, references: Refere
   const direction =
     kind === "finished"
       ? "One high-end photorealistic editorial photograph of the fully assembled design in use, shot at three-quarter eye level in a bright real home workspace. Show the entire arrangement and how every part sits or attaches. Light natural shadows, true wood grain, worn materials and faithful colors. No hands, labels, extra parts or collage."
-      : "A vertical contact sheet of true-to-life instructional photographs, one distinct numbered panel per written step, in the same workspace with consistent scale and camera angle. Use manual-style angles with hands only where they clarify an action. Show physical contact, placement and before/after changes. Use discreet arrows only where movement needs clarification. No paragraphs, line drawings, cartoons, renders or invented tools.";
+      : "A professional illustrated assembly manual, with one large numbered panel per written step, arranged from top to bottom. Use a consistent elevated three-quarter camera and realistic materials, colors, wear and silhouettes copied from the reference photos. Use a light plain workbench and clear contact shadows. Show each moving part slightly lifted from its target and one bold arrow pointing exactly to where it goes. Keep already-assembled parts anchored in the same position across panels. Show the complete arrangement in the final panel. Only step numbers and movement arrows, with no other text or invented hardware.";
   const message = await completeNous(
     {
       model: "google/gemini-3-pro-image",

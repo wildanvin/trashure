@@ -5,7 +5,7 @@ import * as path from "path";
  * Verifies a deployed contract on Sourcify (API v2) — the Hedera-supported verifier.
  *
  * Usage:
- *   npm run verify:contract -- HederaToken testnet [0xAddress]
+ *   npm run verify:contract -- TrashureProtocol testnet [0xAddress]
  * If the address is omitted, it is read from deployments/<network>/<Contract>.json.
  */
 

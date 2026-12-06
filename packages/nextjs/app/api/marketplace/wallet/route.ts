@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { type Address, type Hex, getAddress, isAddress, isAddressEqual, recoverMessageAddress } from "viem";
-import { fundingChain, vaultAddress } from "~~/lib/funding/protocol";
+import { atomicVaultAddress, fundingChain } from "~~/lib/funding/protocol";
 import { fundingExecutor, fundingSecret, walletOutcome } from "~~/lib/funding/server";
 import { listingIdPattern, marketplaceClient } from "~~/lib/marketplace";
 
@@ -22,7 +22,7 @@ function walletMessage(origin: string, challenge: Challenge) {
 export async function GET() {
   const executor = fundingExecutor();
   if (!executor || !fundingSecret()) return new Response(null, { status: 503 });
-  return NextResponse.json({ executor: executor.address, chainId: fundingChain.id, vault: vaultAddress });
+  return NextResponse.json({ executor: executor.address, chainId: fundingChain.id, vault: atomicVaultAddress });
 }
 
 export async function POST(request: Request) {

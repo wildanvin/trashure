@@ -13,9 +13,6 @@ export default function Home() {
         <AgentIntro agent="selly" />
         <ListingForm walletEnabled={fundingUiConfig()?.walletEnabled ?? false} />
       </section>
-      <div className={styles.sectionHeading}>
-        <h2>Your selling activity</h2>
-      </div>
       <FundingSurface side="sell" />
       <PickupInbox side="sell" />
       <NegotiationActivity />

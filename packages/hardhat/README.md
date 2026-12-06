@@ -27,7 +27,8 @@ From the repo root, use the explicit `hardhat:*` scripts for this package. Insid
 
 ## Deploy and verify on Hedera testnet
 
-The scaffold sample contracts deploy only on the local chain. Deploying a Trashure contract in a later milestone requires a testnet deployer funded with testnet HBAR.
+TrashureProtocol deploys with a deployer funded with Testnet HBAR. The
+HbarUnitsProbe and receiver fixtures support protocol verification.
 
 1. **Generate or import an account** (from the repo root):
    ```bash
@@ -44,19 +45,19 @@ The scaffold sample contracts deploy only on the local chain. Deploying a Trashu
 
 3. **Deploy to Hedera testnet** (from repo root):
    ```bash
-   npm run hardhat:deploy -- --network hederaTestnet
+   npm run hardhat:deploy -- --network hederaTestnet --tags TrashureProtocol
    ```
    You will be prompted to enter the password to decrypt your deployer key.
 
 4. **Verify on Sourcify** (shows as verified on HashScan). Uses the solc standard-json from `artifacts/build-info` and submits directly to the Sourcify API v2 — `@nomicfoundation/hardhat-verify` is not used because its Hardhat 2-compatible line only speaks the removed Sourcify API v1:
    ```bash
-   npm run hardhat:verify -- YourContract testnet
+   npm run hardhat:verify -- TrashureProtocol testnet
    ```
 
 ## Layout
 
 - `contracts/` — Solidity sources
-- `deploy/` — hardhat-deploy scripts (e.g. `00_deploy_hedera_token.ts`)
+- `deploy/` — the `00_deploy_trashure_protocol.ts` deployment
 - `scripts/` — generateAccount, importAccount, verifySourcify.ts, etc.
 - `test/` — contract tests
 - `hardhat.config.ts` — local Hardhat (31337) and Hedera testnet (296)
