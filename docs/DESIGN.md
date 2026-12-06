@@ -29,8 +29,9 @@ listings require a verified payout wallet.
 ## Get
 
 **What do you want to get?** Getty starts with a goal, a budget, and
-the option to include DIY builds. **Try an example** fills in a portable
-seed-starting station at 0.006 HBAR. Getty's plans show real parts, costs,
+the option to include DIY builds. **Try an example** asks Nous for a fresh
+goal of one or two sentences inspired by the current catalog. It fills
+the editable goal and sets a sample budget of 0.006 HBAR. Getty's plans show real parts, costs,
 checks and missing items. Step-by-step sketches number the shapes to
 match the parts list. **Generate photo previews** uses Nano Banana Pro
 through Nous for a finished-build photo and an assembly photo sequence.

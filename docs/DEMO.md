@@ -16,7 +16,8 @@ follow-up question, review the draft and publish.
 
 0:55-1:30
 Use a separate buyer session.
-Try Getty’s seed-starting station example at 0.006 HBAR.
+Tap **Try an example**, then **Ask Getty** with the 0.006 HBAR
+sample budget. For a repeatable take, enter the seed-starting station goal.
 Show how the listed objects are repurposed, and scroll through the
 numbered sketches and the checks before building.
 

@@ -536,5 +536,19 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
   at 320 pixels. The temporary fixtures were withdrawn. The rehearsal
   signed no Hedera transactions.
 
+### Fresh Getty examples — 2026-12-05
+
+- **Try an example** asks Nous for a short buyer goal inspired by affordable
+  listings. It fills the editable goal and a 0.006 HBAR sample budget.
+- The example endpoint reuses the discovery quota and checks that each
+  response is complete, at most two sentences and different from the recent
+  examples on the page.
+- Type checking, targeted lint and formatting passed. A live API check
+  returned two different one-sentence examples and rejected a request
+  without a buyer session.
+- Vercel deployment `dpl_2xsYNQbZFmgmAhP5W1V8EjaYyJJw` is live.
+  Two taps at a 390-pixel viewport filled different one-sentence goals.
+  The budget was 0.006 HBAR and the goal remained editable.
+
 Record exact commands, test results, blockers and next
 actions here after each milestone.

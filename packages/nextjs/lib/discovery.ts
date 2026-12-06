@@ -1,4 +1,5 @@
 export const sketchShapes = ["panel", "stand", "basket", "fabric", "rod", "lamp", "pot", "disc"] as const;
+export const gettyExampleBudget = "0.006";
 
 export type BuildSketch = {
   parts: { item: number; shape: (typeof sketchShapes)[number]; column: number; row: number }[];

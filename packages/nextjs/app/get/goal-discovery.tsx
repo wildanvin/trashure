@@ -7,26 +7,51 @@ import { BuildIllustration } from "./build-illustration";
 import { BuildPackCheckout } from "./build-pack-checkout";
 import { BuildSketchFigure } from "./build-sketch";
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
-import type { DiscoveryPlan } from "~~/lib/discovery";
+import { type DiscoveryPlan, gettyExampleBudget } from "~~/lib/discovery";
 import { formatHbar, parseHbar } from "~~/lib/marketplace";
 import { marketplaceSession } from "~~/lib/marketplace-session";
 
-const exampleBudget = "0.006";
-
 export function GoalDiscovery({ canFund }: { canFund: boolean }) {
   const busy = useRef(false);
+  const recentExamples = useRef<string[]>([]);
   const goalInput = useRef<HTMLTextAreaElement>(null);
   const budgetInput = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
+  const [exampleLoading, setExampleLoading] = useState(false);
   const [error, setError] = useState("");
   const [plans, setPlans] = useState<DiscoveryPlan[]>();
 
-  function tryExample() {
-    if (!goalInput.current || !budgetInput.current) return;
-    goalInput.current.value =
-      "Invent a tiny tabletop seed-starting and seed-packet station I can move. I want to reuse surprising objects, with a way to sort seeds and catch drips.";
-    budgetInput.current.value = exampleBudget;
-    goalInput.current.focus();
+  async function tryExample() {
+    const goal = goalInput.current;
+    const budget = budgetInput.current;
+    if (busy.current || !goal || !budget) return;
+    const originalGoal = goal.value;
+    const originalBudget = budget.value;
+    busy.current = true;
+    setExampleLoading(true);
+    setError("");
+    try {
+      const session = await marketplaceSession();
+      const response = await fetch("/api/marketplace/discovery/example", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ recent: recentExamples.current }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || typeof result?.goal !== "string")
+        throw new Error(result?.error ?? "Getty couldn’t write an example. Try again.");
+      if (goal.value !== originalGoal || budget.value !== originalBudget) return;
+      recentExamples.current = [result.goal, ...recentExamples.current].slice(0, 6);
+      goal.value = result.goal;
+      budget.value = gettyExampleBudget;
+      setPlans(undefined);
+      goal.focus();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Getty couldn’t write an example. Try again.");
+    } finally {
+      busy.current = false;
+      setExampleLoading(false);
+    }
   }
 
   async function discover(event: FormEvent<HTMLFormElement>) {
@@ -85,7 +110,7 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
                 name="budget"
                 ref={budgetInput}
                 inputMode="decimal"
-                placeholder={exampleBudget}
+                placeholder={gettyExampleBudget}
                 maxLength={25}
                 required
               />
@@ -95,10 +120,10 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
             </label>
           </div>
           <div className={styles.gettyActions}>
-            <button className={styles.primary} type="submit">
+            <button className={styles.primary} type="submit" disabled={exampleLoading}>
               {loading ? "Getty is planning…" : "Ask Getty"}
             </button>
-            <button className={styles.textButton} type="button" onClick={tryExample}>
+            <button className={styles.textButton} type="button" onClick={tryExample} disabled={exampleLoading}>
               Try an example
             </button>
           </div>
@@ -110,6 +135,11 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       {loading && (
         <p className={styles.discoveryMessage} role="status">
           Looking for parts that can work together within your budget.
+        </p>
+      )}
+      {exampleLoading && (
+        <p className={styles.discoveryMessage} role="status">
+          Getty is writing an example…
         </p>
       )}
       {error && (
