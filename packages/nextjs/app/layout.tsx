@@ -7,6 +7,7 @@ import "~~/styles/globals.css";
 export const metadata = {
   title: "Trashure",
   description: "One person's trash is another's treasure.",
+  icons: { icon: [{ url: "/studio/getty.webp", type: "image/webp" }] },
 };
 
 const ScaffoldHbarApp = ({ children }: { children: React.ReactNode }) => {

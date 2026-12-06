@@ -1,6 +1,6 @@
 import { buyerInventory, discoverListings } from "~~/lib/agents/buyer-discovery";
 import { nousConfigured } from "~~/lib/agents/nous";
-import { type PublicListing, marketplaceClient, parseHbar } from "~~/lib/marketplace";
+import { type PublicListing, listingIdPattern, marketplaceClient, parseHbar } from "~~/lib/marketplace";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -35,7 +35,16 @@ export async function POST(request: Request) {
     if (quota.status === 401 || quota.status === 403) return failure("Your buyer session expired. Try again.", 401);
     if (quota.error) throw new Error("Could not reserve a discovery slot");
 
-    const plans = await discoverListings(goal, budget, body.assembly, data as PublicListing[], signal);
+    const plans = await discoverListings(
+      goal,
+      budget,
+      body.assembly,
+      data as PublicListing[],
+      signal,
+      typeof body.exampleListing === "string" && listingIdPattern.test(body.exampleListing)
+        ? body.exampleListing
+        : undefined,
+    );
     return Response.json({ plans });
   } catch (error) {
     if (error instanceof Error && /^[\w ().-]{1,80}$/.test(error.message))

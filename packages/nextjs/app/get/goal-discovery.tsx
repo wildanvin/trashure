@@ -5,7 +5,6 @@ import Link from "next/link";
 import styles from "../marketplace.module.css";
 import { BuildIllustration } from "./build-illustration";
 import { BuildPackCheckout } from "./build-pack-checkout";
-import { BuildSketchFigure } from "./build-sketch";
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
 import { type DiscoveryPlan, gettyExampleBudget } from "~~/lib/discovery";
 import { formatHbar, parseHbar } from "~~/lib/marketplace";
@@ -14,6 +13,7 @@ import { marketplaceSession } from "~~/lib/marketplace-session";
 export function GoalDiscovery({ canFund }: { canFund: boolean }) {
   const busy = useRef(false);
   const recentExamples = useRef<string[]>([]);
+  const exampleListing = useRef<{ goal: string; id: string } | undefined>(undefined);
   const goalInput = useRef<HTMLTextAreaElement>(null);
   const budgetInput = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
@@ -42,8 +42,10 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
         throw new Error(result?.error ?? "I couldn’t write an example. Try again.");
       if (goal.value !== originalGoal || budget.value !== originalBudget) return;
       recentExamples.current = [result.goal, ...recentExamples.current].slice(0, 6);
+      exampleListing.current =
+        typeof result.listingId === "string" ? { goal: result.goal, id: result.listingId } : undefined;
       goal.value = result.goal;
-      budget.value = gettyExampleBudget;
+      if (!budget.value.trim() && typeof result.budget === "string") budget.value = result.budget;
       setPlans(undefined);
       goal.focus();
     } catch (error) {
@@ -74,7 +76,12 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       const response = await fetch("/api/marketplace/discovery", {
         method: "POST",
         headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ goal, budget, assembly: form.has("assembly") }),
+        body: JSON.stringify({
+          goal,
+          budget,
+          assembly: form.has("assembly"),
+          exampleListing: exampleListing.current?.goal === goal ? exampleListing.current.id : undefined,
+        }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !Array.isArray(result?.plans))
@@ -149,7 +156,7 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
       )}
       {plans?.length === 0 && (
         <p className={styles.discoveryMessage} role="status">
-          I couldn’t find a fit within your budget. Try a broader goal or search the listings below.
+          I couldn’t find a suitable match among the current listings. Try another goal or browse the items below.
         </p>
       )}
       {plans && plans.length > 0 && (
@@ -193,9 +200,6 @@ export function GoalDiscovery({ canFund }: { canFund: boolean }) {
                     {plan.steps.map((step, index) => (
                       <li key={`${index}:${step}`}>
                         <p>{step}</p>
-                        {plan.sketches?.[index] && (
-                          <BuildSketchFigure sketch={plan.sketches[index]} items={plan.items} />
-                        )}
                       </li>
                     ))}
                   </ol>

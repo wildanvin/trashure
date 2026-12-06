@@ -640,3 +640,15 @@ The Trashure repository started clean with project documentation, `.nvmrc`, `.gi
 
 Record exact commands, test results, blockers and next
 actions here after each milestone.
+
+### Getty catalog matching — 2026-12-06
+
+- Examples now use a published listing and a budget based on its price.
+  Getty recognizes broad goals and useful individual items. When an unchanged
+  generated example produces no model plan, its available source listing
+  provides a fallback.
+- Removed schematic diagrams from the plan view and added Getty as the
+  browser tab icon. Photo previews remain available.
+- Vercel deployment `dpl_2RbQSfVhA9bhboMqoCwm4xcV3zU9` is live. The
+  exercise query returned the abdominal bench, and a generated chair
+  example returned the listed chair. Type checking and targeted lint passed.
