@@ -1,132 +1,54 @@
 # Trashure
 
-One person's trash is another's treasure.
+**One person's trash is another's treasure.**
 
-Trashure transforms discarded resources into creative
-possibilities through autonomous discovery, collaboration
-and decentralized commerce.
+[Open Trashure](https://trashure-nine.vercel.app/) · [Try Getty](https://trashure-nine.vercel.app/get) · [Demo walkthrough](docs/DEMO.md) · [Testnet receipts](#hedera-testnet-receipts)
 
-Users photograph unwanted objects or describe something
-they need. Personal AI agents discover, negotiate and
-combine resources, then execute authorized financial
-operations on Hedera.
+![Trashure's Sell and Get screens on mobile, with Selly and Getty](docs/images/trashure-cover.webp)
 
-## Status
+Take a photo of something you don't need and **Selly** helps you list it. Tell **Getty** what you want to make and it looks for parts people are already selling. You can browse without signing up or connecting a wallet.
 
-Sellers can ask Selly to draft item details from a photo and publish in
-Sell. In Get, buyers can buy available
-listings at the posted price or ask the Buyer Agent for a build
-from several real listings. The Buyer Agent suggests parts, illustrated
-assembly steps, tools and checks. Buyers can fund a request for a missing item and
-let the agents negotiate once a seller matches it under **Funded buyer requests**
-on Sell. One Hedera Testnet transaction sets up each new funded vault
-and caps Getty's spending. Get shows
-the order's collection state, and Sell shows the payout wallet's
-claimable HBAR. The current Vercel deployment enables these controls
-for Hedera Testnet testing. The MetaMask domain review is pending.
+For a stargazing setup, Getty found a flexible tripod, a nightstand to put it on, and a field guide to the night sky. The phone clamp was still missing. That gave the buyer something specific to request.
 
-## Development
+## When a part is missing
 
-Use Node 22, npm workspaces, Scaffold HBAR, Next.js,
-Hardhat, Supabase, Nous Research and Vercel.
+1. The buyer funds a request in HBAR and approves an expiring spending limit.
+2. A seller matches a listing to the request. Getty and Selly exchange offers using the buyer's cap and the seller's private price floor.
+3. If they agree, a restricted executor moves the agreed amount into escrow on Hedera Testnet. Any unused reserve goes back to the buyer's available vault balance.
+4. The buyer and seller arrange pickup in a private thread. The buyer confirms collection, then the seller can claim the HBAR.
 
-Read AGENTS.md and docs/ before implementing.
+You can also buy existing listings at their posted price or reserve free items for pickup. Free pickup needs no wallet.
+
+## Hedera Testnet receipts
+
+- **Marketplace rehearsal:** The buyer [reserved 0.01 HBAR](https://hashscan.io/testnet/transaction/0x0983749dc6b6d8e6a6d3a1cf1a6b0df46423a9624d0913bbe728171831643f75). The agents agreed on 0.007 HBAR, and [the escrow transaction](https://hashscan.io/testnet/transaction/0x9dfe2b5ae0bd051fc125cbb441f9c4452dd40d4859e9e6486e808025fdc4c5d2) returned the remaining 0.003 HBAR to the buyer's available balance.
+- **Contract smoke test:** Hedera [rejected a request one tinybar above its cap](https://hashscan.io/testnet/transaction/0xd145fcba7b7a54d22a1e24aedb41a0e3c2d0494e513e8758b3ad37e8df27d223). A separate order in the same test went through [buyer confirmation](https://hashscan.io/testnet/transaction/0x3060508a31189cf507ac8e5ce532f0826935ccc398f015f55ccea1128022cbfd) and [seller payment](https://hashscan.io/testnet/transaction/0x5ee04354cc0f7d97bcc6caa980d74e6f888fa0806a291b42e2bd2d0c2b5315db).
+
+The [Solidity vault](packages/hardhat/contracts/TrashureProtocol.sol) enforces total and per-order caps, expiration, and revocation. The models propose offers. The application validates them, and the executor submits only allowed contract calls. Pickup confirmation requires the buyer's wallet. This is a Testnet prototype.
+
+## Run locally
+
+Use the Node 22 version in [`.nvmrc`](.nvmrc). From the repo root:
 
 ```sh
 nvm use
 npm ci
-npm run next:dev
+cp packages/nextjs/.env.example packages/nextjs/.env.local
 ```
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-in `packages/nextjs/.env.local` using the project URL and
-publishable key. Apply the Supabase migrations and enable
-anonymous sign-ins on the project. Open
-`http://localhost:3000` for Sell and `/get` to browse.
+1. Set up a Supabase project, [enable anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous), and apply [the repo's migrations](docs/DEPLOYMENT.md#supabase).
+2. In `packages/nextjs/.env.local`, set `NEXT_PUBLIC_SUPABASE_URL` and put the project's publishable key in `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Add `NOUS_API_KEY` and `AI_MODEL` to try the agents. You can browse and publish manually with just Supabase.
+3. Run `npm run next:dev`. Open [Sell](http://localhost:3000/) or [Get](http://localhost:3000/get).
 
-The Testnet wallet diagnostic is available at `/debug/wallet`
-in development and in loopback builds with funding controls enabled.
-Copy Trashure's public Reown Project ID into
-`NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID` in
-`packages/nextjs/.env.local` and restart Next.js. To use a phone
-wallet with a local desktop browser, choose WalletConnect and scan
-the QR code with a wallet that supports Hedera Testnet EVM
-(`eip155:296`). The diagnostic verifies a message signature
-without spending HBAR. An installed Coinbase Wallet can also
-connect directly to the local check.
-[Reown dashboard](https://dashboard.reown.com/) · [WalletConnect relay and local origins](https://docs.walletconnect.com/wallets/web/cloud/relay)
+Use `npm run next:check-types` and `npm run next:lint` for the web app. Run `npm run hardhat:test` for the contract suite. It uses the Hedera Testnet RPC for local forking. The [deployment guide](docs/DEPLOYMENT.md) covers wallet setup, Vercel, and the two background workers.
 
-For local scaffold contracts, run `npm run hardhat:chain`
-and `npm run hardhat:deploy -- --network localhost`.
-Start `NEXT_PUBLIC_TRASHURE_LOCAL_CHAIN=1 npm run next:dev`
-to use the local chain and the `/debug` page.
+## Inside the repo
 
-For Vercel, use the Next.js preset, `packages/nextjs` as
-the Root Directory and Node.js 22.x. Allow access to
-workspace files outside the Root Directory and configure
-the same two public Supabase settings for production.
+- [Web app](packages/nextjs) — Next.js and TypeScript in a Scaffold HBAR workspace.
+- [Agent code](packages/nextjs/lib/agents) and [negotiation worker](packages/nextjs/app/api/internal/negotiation/route.ts) — Nous Research models draft listings, plan around live inventory, and take turns on offers.
+- [Migrations](supabase/migrations) — anonymous accounts, listings, pickup messages, and jobs. Supabase wakes the Vercel workers and retries missed work.
+- [Contracts and tests](packages/hardhat) — native HBAR vault, escrow, and settlement on Hedera Testnet.
 
-To check Nous model access and typed tool calling, set
-`NOUS_API_KEY` and `AI_MODEL` in an ignored `.env.local`
-at the repo root, then run `node --env-file=.env.local
-scripts/check-nous.mjs`.
+Start with [the app flows](docs/FLOWS.md), [architecture](docs/ARCHITECTURE.md), or [HBAR protocol notes](docs/HEDERA.md) for more detail.
 
-Get's **Ask Getty** uses those same settings in the
-Next.js server environment. For a local app started with
-`npm run next:dev`, set them in `packages/nextjs/.env.local`.
-On Vercel, configure `NOUS_API_KEY` as a server secret and
-set `AI_MODEL` for production. Keyword search also works
-without an inference configuration.
-
-`AI_GETTY_MODEL` optionally selects a separate Nous model for the build
-planning pass. `AI_SELLY_MODEL` optionally selects a Nous model with
-image input and defaults to `qwen/qwen3-vl-235b-a22b-instruct`.
-
-To enable negotiation on a new deployment, apply the negotiation
-migration and set `TRASHURE_NEGOTIATION_WORKER_SECRET` to a fresh
-32-byte random value encoded as lowercase hex in the server's secret
-environment. Set `worker_hash` in `private.negotiation_worker_config`
-to the SHA-256 of that hex string and `endpoint` to the deployment's
-HTTPS `/api/internal/negotiation` URL. The migration creates the
-separate wake credential in Supabase Vault and schedules recovery.
-
-The funded-request worker uses each project's Hedera Testnet vault.
-Set `TRASHURE_TESTNET_EXECUTOR_KEY` to a dedicated, funded testnet
-executor's key and `TRASHURE_FUNDING_SECRET` to a fresh 32-byte random
-value encoded as lowercase hex. Keep both settings server-side. Set
-`secret_hash` in `private.funding_config` to the SHA-256 of that hex
-string and `endpoint` to the HTTPS `/api/internal/funding` URL. Use the
-same testnet executor throughout any active requests.
-
-Set `TRASHURE_TESTNET_FUNDING_UI=1` to enable the wallet controls
-in a local or cleared Testnet deployment.
-`TRASHURE_WALLET_ORIGIN` defaults to the public Trashure hostname.
-For local wallet verification, set it to the exact local origin.
-
-## Documentation
-
-- docs/PRD.md
-- docs/ARCHITECTURE.md
-- docs/AGENT_PROTOCOL.md
-- docs/DATABASE.md
-- docs/HEDERA.md
-- docs/SECURITY.md
-- docs/DECISIONS.md
-- docs/DESIGN.md
-- docs/ROADMAP.md
-- docs/DEMO.md
-- docs/FLOWS.md
-- docs/PLAYGROUND.md
-- docs/PROGRESS.md
-
-## Resources
-
-- https://docs.hedera.com/
-- https://docs.hedera.com/solutions/tools/scaffold-hbar
-- https://github.com/hedera-dev/hedera-skills
-- https://hashscan.io/testnet
-- https://portal.nousresearch.com/
-- https://supabase.com/docs
-- https://vercel.com/docs
-
-Hedera testnet only.
+We used Codex to help build and test Trashure, and OpenAI image generation for the Selly and Getty artwork. The app's inference runs through Nous Research, including its photo drafts and build previews.
